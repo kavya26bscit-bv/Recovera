@@ -237,6 +237,7 @@ export class AuthService {
       checklist: [],
       checklistAnswers: {},
       assessment: {},
+      completedFollowUps: [],
       createdAt: new Date().toISOString(),
     };
 
@@ -410,6 +411,23 @@ export class AuthService {
     return { ...user.assessment };
   }
 
+  setFollowUpStatus(email, actionId, completed) {
+    const users = this._getUsers();
+    const user = users[normalizeEmail(email)];
+    if (!user) return [];
+
+    const set = new Set(user.completedFollowUps || []);
+    if (completed) {
+      set.add(actionId);
+    } else {
+      set.delete(actionId);
+    }
+    user.completedFollowUps = Array.from(set);
+    users[user.email] = user;
+    this._saveUsers(users);
+    return [...user.completedFollowUps];
+  }
+
   _sanitizeUser(user) {
     return {
       id: user.id,
@@ -419,6 +437,7 @@ export class AuthService {
       checklist: [...(user.checklist || [])],
       checklistAnswers: { ...(user.checklistAnswers || {}) },
       assessment: { ...(user.assessment || {}) },
+      completedFollowUps: [...(user.completedFollowUps || [])],
       createdAt: user.createdAt,
     };
   }

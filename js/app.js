@@ -553,6 +553,11 @@ function renderChecklist(user) {
         const updated = auth.setChecklistAnswer(state.activeUser.email, item.id, opt.value);
         state.activeUser.checklist = updated.checklist;
         state.activeUser.checklistAnswers = updated.checklistAnswers;
+        state.activeUser.completedFollowUps = auth.setFollowUpStatus(
+          state.activeUser.email,
+          item.id,
+          opt.value === 'yes'
+        );
         renderChecklist(state.activeUser);
         renderMissingActionsReport(state.activeUser);
       });
@@ -687,16 +692,50 @@ function renderFollowUpChecklist(user) {
     checklistAnswers: user.checklistAnswers || {},
   });
 
-  $('followup-count-pill').textContent =
-    plan.totalTasks === 1 ? '1 Task' : `${plan.totalTasks} Tasks`;
+  const completedFollowUps = new Set(user.completedFollowUps || []);
+  const pendingItems = [];
+  const completedItems = [];
+
+  plan.items.forEach((item) => {
+    if (completedFollowUps.has(item.id)) {
+      completedItems.push(item);
+    } else {
+      pendingItems.push(item);
+    }
+  });
+
+  // Also include checklist items explicitly marked 'yes' that were resolved
+  const resolvedChecklistIds = new Set(
+    Object.entries(user.checklistAnswers || {})
+      .filter(([, ans]) => ans === 'yes')
+      .map(([id]) => id)
+  );
+  RECOVERY_CHECKLIST_ITEMS.forEach((item) => {
+    if (resolvedChecklistIds.has(item.id) && !completedItems.some((c) => c.id === item.id)) {
+      completedItems.push({
+        id: item.id,
+        source: 'Checklist',
+        category: item.phase,
+        priority: 'Completed',
+        tierKey: 'completed',
+        timeframe: 'Done',
+        action: `${item.title} — ${item.detail}`,
+        explanation: item.explanation,
+        canMarkDone: true,
+      });
+    }
+  });
+
+  $('followup-count-pill').textContent = `${pendingItems.length} Pending · ${completedItems.length} Completed`;
 
   const pillsWrap = $('followup-summary-pills');
   pillsWrap.textContent = '';
   [
-    { key: 'immediate', label: `Immediate: ${plan.counts.immediate}` },
-    { key: 'today', label: `24 Hours: ${plan.counts.today}` },
-    { key: 'week', label: `This Week: ${plan.counts.week}` },
-    { key: 'verify', label: `Verify: ${plan.counts.verify}` },
+    { key: 'immediate', label: `Immediate: ${pendingItems.filter((i) => i.tierKey === 'immediate').length}` },
+    { key: 'today', label: `24 Hours: ${pendingItems.filter((i) => i.tierKey === 'today').length}` },
+    { key: 'week', label: `This Week: ${pendingItems.filter((i) => i.tierKey === 'week').length}` },
+    { key: 'verify', label: `Verify: ${pendingItems.filter((i) => i.tierKey === 'verify').length}` },
+    { key: 'completed', label: `Completed: ${completedItems.length}` },
   ].forEach((p) => {
     pillsWrap.appendChild(createEl('span', `followup-pill tier-${p.key}`, p.label));
   });
@@ -704,47 +743,91 @@ function renderFollowUpChecklist(user) {
   const list = $('followup-checklist-list');
   list.textContent = '';
 
-  if (plan.items.length === 0) {
-    const empty = createEl('li', 'stat-sub', 'No follow-up tasks right now. Answer assessment or checklist items above to generate your prioritized plan.');
-    list.appendChild(empty);
-    return;
-  }
-
-  plan.items.forEach((item, index) => {
-    const li = createEl('li', `followup-item tier-${item.tierKey}`);
+  const renderItem = (item, isCompleted, stepLabel) => {
+    const li = createEl(
+      'li',
+      `followup-item tier-${isCompleted ? 'completed' : item.tierKey}${isCompleted ? ' status-completed' : ''}`
+    );
 
     const top = createEl('div', 'followup-item-top');
     const leftMeta = createEl('div', 'missing-action-meta');
-    leftMeta.appendChild(createEl('span', 'followup-step-num', `Step ${index + 1}`));
-    leftMeta.appendChild(createEl('span', 'followup-timeframe', item.timeframe));
+    if (stepLabel) {
+      leftMeta.appendChild(createEl('span', 'followup-step-num', stepLabel));
+    }
+    leftMeta.appendChild(
+      createEl(
+        'span',
+        `followup-status-badge ${isCompleted ? 'is-completed' : 'is-pending'}`,
+        isCompleted ? 'Completed' : 'Pending'
+      )
+    );
+    if (!isCompleted) {
+      leftMeta.appendChild(createEl('span', 'followup-timeframe', item.timeframe));
+    }
     leftMeta.appendChild(createEl('span', '', `${item.category} (${item.source})`));
     top.appendChild(leftMeta);
 
     li.appendChild(top);
     li.appendChild(createEl('div', 'missing-action-text', item.action));
 
-    if (item.explanation) {
+    if (!isCompleted && item.explanation) {
       const explain = createEl('p', 'missing-action-explanation');
       const strong = createEl('strong', '', 'Why this matters: ');
       explain.append(strong, document.createTextNode(item.explanation));
       li.appendChild(explain);
     }
 
-    if (item.canMarkDone) {
-      const doneBtn = createEl('button', 'btn btn-outline followup-action-btn', 'Mark Completed (Yes)');
-      doneBtn.type = 'button';
-      doneBtn.addEventListener('click', () => {
-        const updated = auth.setChecklistAnswer(state.activeUser.email, item.id, 'yes');
+    const actionsWrap = createEl('div', 'followup-btn-row');
+    const toggleBtn = createEl(
+      'button',
+      isCompleted ? 'btn btn-outline followup-action-btn' : 'btn btn-primary followup-action-btn',
+      isCompleted ? 'Mark Pending' : 'Mark Completed'
+    );
+    toggleBtn.type = 'button';
+    toggleBtn.addEventListener('click', () => {
+      if (item.source === 'Checklist') {
+        const nextAns = isCompleted ? 'no' : 'yes';
+        const updated = auth.setChecklistAnswer(state.activeUser.email, item.id, nextAns);
         state.activeUser.checklist = updated.checklist;
         state.activeUser.checklistAnswers = updated.checklistAnswers;
+        state.activeUser.completedFollowUps = auth.setFollowUpStatus(
+          state.activeUser.email,
+          item.id,
+          !isCompleted
+        );
         renderChecklist(state.activeUser);
-        renderMissingActionsReport(state.activeUser);
-      });
-      li.appendChild(doneBtn);
-    }
+      } else {
+        state.activeUser.completedFollowUps = auth.setFollowUpStatus(
+          state.activeUser.email,
+          item.id,
+          !isCompleted
+        );
+      }
+      renderMissingActionsReport(state.activeUser);
+    });
+    actionsWrap.appendChild(toggleBtn);
+    li.appendChild(actionsWrap);
 
     list.appendChild(li);
-  });
+  };
+
+  if (pendingItems.length === 0 && completedItems.length === 0) {
+    const empty = createEl(
+      'li',
+      'stat-sub',
+      'No follow-up tasks right now. Answer assessment or checklist items above to generate your prioritized plan.'
+    );
+    list.appendChild(empty);
+    return;
+  }
+
+  pendingItems.forEach((item, index) => renderItem(item, false, `Step ${index + 1}`));
+
+  if (completedItems.length > 0) {
+    const divider = createEl('li', 'followup-section-divider', `Completed Actions (${completedItems.length})`);
+    list.appendChild(divider);
+    completedItems.forEach((item) => renderItem(item, true, ''));
+  }
 }
 
 // ---------- Initialization ----------

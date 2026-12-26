@@ -310,3 +310,29 @@ test('generateFollowUpChecklist sorts tasks by urgency and returns tier counts',
   assert.equal(plan.items[3].priority, 'Verify');
   assert.equal(plan.items[4].priority, 'Verify');
 });
+
+test('AuthService setFollowUpStatus persists completed and pending states per user', async () => {
+  const auth = new AuthService({
+    persistentStorage: createMemoryStorage(),
+    sessionStorage: createMemoryStorage(),
+  });
+
+  await auth.register({
+    fullName: 'Morgan Patel',
+    email: 'morgan@recovera.org',
+    password: 'Recovera#2026',
+    confirmPassword: 'Recovera#2026',
+  });
+
+  const completed = auth.setFollowUpStatus('morgan@recovera.org', 'q-access', true);
+  assert.deepEqual(completed, ['q-access']);
+
+  const completedBoth = auth.setFollowUpStatus('morgan@recovera.org', 'rec-freeze-bank', true);
+  assert.deepEqual(completedBoth, ['q-access', 'rec-freeze-bank']);
+  assert.deepEqual(auth.getActiveSession().user.completedFollowUps, ['q-access', 'rec-freeze-bank']);
+
+  // Mark one back as pending
+  const afterPending = auth.setFollowUpStatus('morgan@recovera.org', 'q-access', false);
+  assert.deepEqual(afterPending, ['rec-freeze-bank']);
+  assert.deepEqual(auth.getActiveSession().user.completedFollowUps, ['rec-freeze-bank']);
+});

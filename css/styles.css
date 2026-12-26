@@ -1778,6 +1778,58 @@ input {
   font-size: 0.8rem;
 }
 
+.followup-pill.tier-completed {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.followup-item.status-completed {
+  border-left-color: var(--success);
+  background: var(--success-soft);
+  opacity: 0.92;
+}
+
+.followup-item.status-completed .missing-action-text {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.followup-status-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.followup-status-badge.is-pending {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.followup-status-badge.is-completed {
+  background: var(--success);
+  color: #ffffff;
+}
+
+.followup-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.followup-section-divider {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--success);
+}
+
 /* ---------- Modal ---------- */
 .modal {
   position: fixed;
