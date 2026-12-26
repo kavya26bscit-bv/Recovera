@@ -235,6 +235,7 @@ export class AuthService {
       passwordHash: hash,
       bookmarks: [],
       checklist: [],
+      assessment: {},
       createdAt: new Date().toISOString(),
     };
 
@@ -374,6 +375,20 @@ export class AuthService {
     return user.checklist;
   }
 
+  saveAssessmentAnswer(email, questionId, answer) {
+    const users = this._getUsers();
+    const user = users[normalizeEmail(email)];
+    if (!user) return {};
+
+    user.assessment = {
+      ...(user.assessment || {}),
+      [questionId]: answer,
+    };
+    users[user.email] = user;
+    this._saveUsers(users);
+    return { ...user.assessment };
+  }
+
   _sanitizeUser(user) {
     return {
       id: user.id,
@@ -381,6 +396,7 @@ export class AuthService {
       email: user.email,
       bookmarks: [...(user.bookmarks || [])],
       checklist: [...(user.checklist || [])],
+      assessment: { ...(user.assessment || {}) },
       createdAt: user.createdAt,
     };
   }

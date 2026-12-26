@@ -300,4 +300,87 @@ export const CYBER_EDUCATION_TOPICS = [
   },
 ];
 
+export const RECOVERY_ASSESSMENT_QUESTIONS = [
+  {
+    id: 'q-access',
+    prompt: '1. Can you still sign in to your primary recovery email account?',
+    options: [
+      { value: 'yes', label: 'Yes, I have access' },
+      { value: 'no', label: 'No, I am locked out' },
+    ],
+    riskRecommendation: 'Use the email provider’s official account-recovery form immediately and alert contacts of possible impersonation.',
+  },
+  {
+    id: 'q-financial',
+    prompt: '2. Are bank cards, UPI, or payment wallets linked to the affected account?',
+    options: [
+      { value: 'yes', label: 'Yes, payment methods linked' },
+      { value: 'no', label: 'No payment methods linked' },
+    ],
+    riskRecommendation: 'Call your bank’s 24/7 fraud helpline to freeze linked cards and monitor for unauthorized charges.',
+  },
+  {
+    id: 'q-2fa',
+    prompt: '3. Is app-based two-factor authentication (2FA) currently enabled?',
+    options: [
+      { value: 'yes', label: 'Yes, app 2FA enabled' },
+      { value: 'no', label: 'No / SMS only' },
+    ],
+    riskRecommendation: 'Switch to an authenticator app and store offline backup recovery codes.',
+  },
+  {
+    id: 'q-sessions',
+    prompt: '4. Have you signed out unknown devices and revoked unfamiliar third-party apps?',
+    options: [
+      { value: 'yes', label: 'Yes, sessions audited' },
+      { value: 'no', label: 'Not yet' },
+    ],
+    riskRecommendation: 'Open account security settings, terminate all active sessions, and remove unknown OAuth apps.',
+  },
+  {
+    id: 'q-evidence',
+    prompt: '5. Have you saved screenshots, timestamps, or transaction IDs of suspicious activity?',
+    options: [
+      { value: 'yes', label: 'Yes, evidence saved' },
+      { value: 'no', label: 'Not yet' },
+    ],
+    riskRecommendation: 'Capture dated screenshots and transaction references before deleting any suspicious messages.',
+  },
+];
+
+export function evaluateRecoveryAssessment(answers = {}) {
+  const answeredCount = RECOVERY_ASSESSMENT_QUESTIONS.filter((q) => Boolean(answers[q.id])).length;
+  const recommendations = [];
+
+  if (answers['q-access'] === 'no') {
+    recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[0].riskRecommendation);
+  }
+  if (answers['q-financial'] === 'yes') {
+    recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[1].riskRecommendation);
+  }
+  if (answers['q-2fa'] === 'no') {
+    recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[2].riskRecommendation);
+  }
+  if (answers['q-sessions'] === 'no') {
+    recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[3].riskRecommendation);
+  }
+  if (answers['q-evidence'] === 'no') {
+    recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[4].riskRecommendation);
+  }
+
+  let level = 'Incomplete';
+  if (answeredCount === RECOVERY_ASSESSMENT_QUESTIONS.length) {
+    if (recommendations.length === 0) level = 'Well Protected';
+    else if (recommendations.length <= 2) level = 'Moderate Priority';
+    else level = 'High Priority Action';
+  }
+
+  return {
+    answeredCount,
+    totalCount: RECOVERY_ASSESSMENT_QUESTIONS.length,
+    level,
+    recommendations,
+  };
+}
+
 
