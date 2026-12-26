@@ -8,7 +8,11 @@ import {
   validateEmail,
   verifyPassword,
 } from '../js/crypto-auth.js';
-import { evaluateRecoveryAssessment } from '../js/legal-data.js';
+import {
+  RECOVERY_CHECKLIST_ITEMS,
+  analyzeMissingRecoveryActions,
+  evaluateRecoveryAssessment,
+} from '../js/legal-data.js';
 
 test('validateEmail normalizes and validates email formats', () => {
   const valid = validateEmail('  Alex.Morgan@Example.COM ');
@@ -234,4 +238,44 @@ test('AuthService setChecklistAnswer supports yes, no, and unsure options', asyn
   const noRes = auth.setChecklistAnswer('casey@recovera.org', 'rec-email-2fa', 'no');
   assert.deepEqual(noRes.checklist, []);
   assert.equal(noRes.checklistAnswers['rec-email-2fa'], 'no');
+});
+
+test('analyzeMissingRecoveryActions identifies missing and unverified actions across assessment and checklist', () => {
+  const report = analyzeMissingRecoveryActions({
+    assessment: {
+      'q-access': 'no',
+      'q-financial': 'yes',
+      'q-2fa': 'unsure',
+    },
+    checklistAnswers: {
+      'rec-email-2fa': 'yes',
+      'rec-freeze-bank': 'no',
+      'rec-revoke-sessions': 'unsure',
+    },
+  });
+
+  assert.equal(report.status, 'Action Required');
+  assert.equal(report.missingCount, 3); // q-access (no), q-financial (yes), rec-freeze-bank (no)
+  assert.equal(report.verifyCount, 2); // q-2fa (unsure), rec-revoke-sessions (unsure)
+  assert.ok(report.missingActions.some((a) => a.id === 'rec-freeze-bank' && a.category === 'Banking'));
+  assert.ok(report.needsVerification.some((a) => a.id === 'rec-revoke-sessions' && a.category === 'Social Media'));
+
+  const allYesChecklist = Object.fromEntries(
+    RECOVERY_CHECKLIST_ITEMS.map((item) => [item.id, 'yes'])
+  );
+  const readyReport = analyzeMissingRecoveryActions({
+    assessment: {
+      'q-access': 'yes',
+      'q-financial': 'no',
+      'q-2fa': 'yes',
+      'q-sessions': 'yes',
+      'q-evidence': 'yes',
+    },
+    checklistAnswers: allYesChecklist,
+  });
+
+  assert.equal(readyReport.status, 'Strong Readiness');
+  assert.equal(readyReport.readinessScore, 100);
+  assert.equal(readyReport.missingCount, 0);
+  assert.equal(readyReport.verifyCount, 0);
 });

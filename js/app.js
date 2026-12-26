@@ -7,6 +7,7 @@ import {
   LEGAL_GUIDES,
   RECOVERY_ASSESSMENT_QUESTIONS,
   RECOVERY_CHECKLIST_ITEMS,
+  analyzeMissingRecoveryActions,
   evaluateRecoveryAssessment,
 } from './legal-data.js';
 
@@ -443,6 +444,7 @@ function renderDashboard() {
 
   renderChecklist(user);
   renderAssessment(user);
+  renderMissingActionsReport(user);
 
   const list = $('saved-guides-list');
   list.textContent = '';
@@ -535,6 +537,7 @@ function renderChecklist(user) {
         state.activeUser.checklist = updated.checklist;
         state.activeUser.checklistAnswers = updated.checklistAnswers;
         renderChecklist(state.activeUser);
+        renderMissingActionsReport(state.activeUser);
       });
       optionsGroup.appendChild(btn);
     });
@@ -571,6 +574,7 @@ function renderAssessment(user) {
       btn.addEventListener('click', () => {
         state.activeUser.assessment = auth.saveAssessmentAnswer(state.activeUser.email, q.id, opt.value);
         renderAssessment(state.activeUser);
+        renderMissingActionsReport(state.activeUser);
       });
       optsWrap.appendChild(btn);
     });
@@ -607,6 +611,42 @@ function renderAssessment(user) {
   const ul = createEl('ul');
   result.recommendations.forEach((rec) => ul.appendChild(createEl('li', '', rec)));
   recsBox.appendChild(ul);
+}
+
+function renderMissingActionsReport(user) {
+  const report = analyzeMissingRecoveryActions({
+    assessment: user.assessment || {},
+    checklistAnswers: user.checklistAnswers || {},
+  });
+
+  $('missing-report-status').textContent = report.status;
+  $('missing-actions-summary').textContent =
+    `${report.missingCount} missing action(s), ${report.verifyCount} item(s) needing verification — Checklist readiness: ${report.readinessScore}%.`;
+
+  const list = $('missing-actions-list');
+  list.textContent = '';
+
+  const combined = [...report.missingActions, ...report.needsVerification];
+  if (combined.length === 0) {
+    list.appendChild(
+      createEl(
+        'p',
+        'stat-sub',
+        'No missing or unverified recovery actions detected from your current responses.'
+      )
+    );
+    return;
+  }
+
+  combined.forEach((entry) => {
+    const pKey = entry.priority.toLowerCase().split(' ')[0];
+    const row = createEl('div', `missing-action-row priority-${pKey}`);
+    const meta = createEl('div', 'missing-action-meta');
+    meta.appendChild(createEl('span', '', `${entry.priority} · ${entry.category} (${entry.source})`));
+    row.appendChild(meta);
+    row.appendChild(createEl('div', 'missing-action-text', entry.action));
+    list.appendChild(row);
+  });
 }
 
 // ---------- Initialization ----------
