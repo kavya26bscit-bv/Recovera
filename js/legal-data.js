@@ -571,4 +571,51 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
   };
 }
 
+const PRIORITY_META = {
+  Critical: { rank: 1, key: 'immediate', timeframe: 'Do Immediately' },
+  High: { rank: 2, key: 'today', timeframe: 'Within 24 Hours' },
+  'Action Needed': { rank: 3, key: 'week', timeframe: 'This Week' },
+  Verify: { rank: 4, key: 'verify', timeframe: 'Verify Soon' },
+};
+
+/**
+ * Generates a sorted, prioritized follow-up checklist from the user's
+ * assessment and checklist responses so urgent actions come first.
+ */
+export function generateFollowUpChecklist({ assessment = {}, checklistAnswers = {} } = {}) {
+  const report = analyzeMissingRecoveryActions({ assessment, checklistAnswers });
+  const combined = [...report.missingActions, ...report.needsVerification];
+
+  const items = combined
+    .map((entry) => {
+      const meta = PRIORITY_META[entry.priority] || {
+        rank: 4,
+        key: 'verify',
+        timeframe: 'Verify Soon',
+      };
+      return {
+        ...entry,
+        rank: meta.rank,
+        tierKey: meta.key,
+        timeframe: meta.timeframe,
+        canMarkDone: entry.source === 'Checklist',
+      };
+    })
+    .sort((a, b) => a.rank - b.rank || a.category.localeCompare(b.category));
+
+  const counts = {
+    immediate: items.filter((i) => i.tierKey === 'immediate').length,
+    today: items.filter((i) => i.tierKey === 'today').length,
+    week: items.filter((i) => i.tierKey === 'week').length,
+    verify: items.filter((i) => i.tierKey === 'verify').length,
+  };
+
+  return {
+    totalTasks: items.length,
+    readinessScore: report.readinessScore,
+    counts,
+    items,
+  };
+}
+
 

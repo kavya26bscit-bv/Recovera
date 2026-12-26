@@ -1675,6 +1675,109 @@ input {
   color: var(--text-secondary);
 }
 
+/* ---------- Prioritized Follow-Up Checklist ---------- */
+.followup-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.followup-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.followup-pill.tier-immediate,
+.followup-pill.tier-today {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.followup-pill.tier-verify {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.followup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.followup-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--primary);
+  background: var(--bg-page);
+}
+
+.followup-item.tier-immediate {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.followup-item.tier-today {
+  border-left-color: #ea580c;
+}
+
+.followup-item.tier-week {
+  border-left-color: var(--primary);
+}
+
+.followup-item.tier-verify {
+  border-left-color: var(--accent);
+}
+
+.followup-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.followup-timeframe {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.followup-item.tier-immediate .followup-timeframe {
+  background: var(--danger);
+  color: #ffffff;
+  border-color: var(--danger);
+}
+
+.followup-step-num {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.followup-action-btn {
+  align-self: flex-start;
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+}
+
 /* ---------- Modal ---------- */
 .modal {
   position: fixed;

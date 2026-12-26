@@ -12,6 +12,7 @@ import {
   RECOVERY_CHECKLIST_ITEMS,
   analyzeMissingRecoveryActions,
   evaluateRecoveryAssessment,
+  generateFollowUpChecklist,
 } from '../js/legal-data.js';
 
 test('validateEmail normalizes and validates email formats', () => {
@@ -283,4 +284,29 @@ test('analyzeMissingRecoveryActions identifies missing and unverified actions ac
   assert.equal(readyReport.completedChecklistCount, RECOVERY_CHECKLIST_ITEMS.length);
   assert.equal(readyReport.missingCount, 0);
   assert.equal(readyReport.verifyCount, 0);
+});
+
+test('generateFollowUpChecklist sorts tasks by urgency and returns tier counts', () => {
+  const plan = generateFollowUpChecklist({
+    assessment: {
+      'q-access': 'no',      // Critical (rank 1)
+      'q-financial': 'yes',  // High (rank 2)
+      'q-2fa': 'unsure',     // Verify (rank 4)
+    },
+    checklistAnswers: {
+      'rec-freeze-bank': 'no',       // Action Needed (rank 3)
+      'rec-revoke-sessions': 'unsure', // Verify (rank 4)
+    },
+  });
+
+  assert.equal(plan.totalTasks, 5);
+  assert.deepEqual(plan.counts, { immediate: 1, today: 1, week: 1, verify: 2 });
+  assert.equal(plan.items[0].priority, 'Critical');
+  assert.equal(plan.items[0].timeframe, 'Do Immediately');
+  assert.equal(plan.items[1].priority, 'High');
+  assert.equal(plan.items[1].timeframe, 'Within 24 Hours');
+  assert.equal(plan.items[2].priority, 'Action Needed');
+  assert.equal(plan.items[2].canMarkDone, true);
+  assert.equal(plan.items[3].priority, 'Verify');
+  assert.equal(plan.items[4].priority, 'Verify');
 });

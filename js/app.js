@@ -9,6 +9,7 @@ import {
   RECOVERY_CHECKLIST_ITEMS,
   analyzeMissingRecoveryActions,
   evaluateRecoveryAssessment,
+  generateFollowUpChecklist,
 } from './legal-data.js';
 
 const auth = new AuthService({
@@ -656,6 +657,7 @@ function renderMissingActionsReport(user) {
         'No missing or unverified recovery actions detected from your current responses.'
       )
     );
+    renderFollowUpChecklist(user);
     return;
   }
 
@@ -674,6 +676,74 @@ function renderMissingActionsReport(user) {
       row.appendChild(explain);
     }
     list.appendChild(row);
+  });
+
+  renderFollowUpChecklist(user);
+}
+
+function renderFollowUpChecklist(user) {
+  const plan = generateFollowUpChecklist({
+    assessment: user.assessment || {},
+    checklistAnswers: user.checklistAnswers || {},
+  });
+
+  $('followup-count-pill').textContent =
+    plan.totalTasks === 1 ? '1 Task' : `${plan.totalTasks} Tasks`;
+
+  const pillsWrap = $('followup-summary-pills');
+  pillsWrap.textContent = '';
+  [
+    { key: 'immediate', label: `Immediate: ${plan.counts.immediate}` },
+    { key: 'today', label: `24 Hours: ${plan.counts.today}` },
+    { key: 'week', label: `This Week: ${plan.counts.week}` },
+    { key: 'verify', label: `Verify: ${plan.counts.verify}` },
+  ].forEach((p) => {
+    pillsWrap.appendChild(createEl('span', `followup-pill tier-${p.key}`, p.label));
+  });
+
+  const list = $('followup-checklist-list');
+  list.textContent = '';
+
+  if (plan.items.length === 0) {
+    const empty = createEl('li', 'stat-sub', 'No follow-up tasks right now. Answer assessment or checklist items above to generate your prioritized plan.');
+    list.appendChild(empty);
+    return;
+  }
+
+  plan.items.forEach((item, index) => {
+    const li = createEl('li', `followup-item tier-${item.tierKey}`);
+
+    const top = createEl('div', 'followup-item-top');
+    const leftMeta = createEl('div', 'missing-action-meta');
+    leftMeta.appendChild(createEl('span', 'followup-step-num', `Step ${index + 1}`));
+    leftMeta.appendChild(createEl('span', 'followup-timeframe', item.timeframe));
+    leftMeta.appendChild(createEl('span', '', `${item.category} (${item.source})`));
+    top.appendChild(leftMeta);
+
+    li.appendChild(top);
+    li.appendChild(createEl('div', 'missing-action-text', item.action));
+
+    if (item.explanation) {
+      const explain = createEl('p', 'missing-action-explanation');
+      const strong = createEl('strong', '', 'Why this matters: ');
+      explain.append(strong, document.createTextNode(item.explanation));
+      li.appendChild(explain);
+    }
+
+    if (item.canMarkDone) {
+      const doneBtn = createEl('button', 'btn btn-outline followup-action-btn', 'Mark Completed (Yes)');
+      doneBtn.type = 'button';
+      doneBtn.addEventListener('click', () => {
+        const updated = auth.setChecklistAnswer(state.activeUser.email, item.id, 'yes');
+        state.activeUser.checklist = updated.checklist;
+        state.activeUser.checklistAnswers = updated.checklistAnswers;
+        renderChecklist(state.activeUser);
+        renderMissingActionsReport(state.activeUser);
+      });
+      li.appendChild(doneBtn);
+    }
+
+    list.appendChild(li);
   });
 }
 
