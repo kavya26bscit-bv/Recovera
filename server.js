@@ -3,10 +3,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ChecklistDatabase } from './db/checklist-store.js';
+import { AppDatabase } from './db/app-store.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 const db = new ChecklistDatabase(process.env.RECOVERA_DB_PATH || undefined);
+const appDb = new AppDatabase(process.env.RECOVERA_USERS_DB_PATH || undefined);
+
+function extractBearerToken(req) {
+  const header = req.headers.authorization || '';
+  if (header.startsWith('Bearer ')) {
+    return header.slice(7).trim();
+  }
+  return '';
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -53,6 +63,87 @@ function readJsonBody(req, maxBytes = 1024 * 64) {
 
 async function handleApiRequest(req, res, parsedUrl) {
   const pathname = parsedUrl.pathname;
+
+  if (pathname === '/api/health' && req.method === 'GET') {
+    sendJson(res, 200, { ok: true, service: 'recovera-api' });
+    return true;
+  }
+
+  if (pathname === '/api/auth/register' && req.method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const result = appDb.register(body);
+      sendJson(res, result.ok ? 201 : 400, result);
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message || 'Registration failed.' });
+    }
+    return true;
+  }
+
+  if (pathname === '/api/auth/login' && req.method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const result = appDb.login(body);
+      sendJson(res, result.ok ? 200 : result.locked ? 429 : 401, result);
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message || 'Login failed.' });
+    }
+    return true;
+  }
+
+  if (pathname === '/api/auth/me' && req.method === 'GET') {
+    const token = extractBearerToken(req);
+    const user = appDb.getUserByToken(token);
+    if (!user) {
+      sendJson(res, 401, { ok: false, error: 'Not authenticated.' });
+      return true;
+    }
+    sendJson(res, 200, { ok: true, user });
+    return true;
+  }
+
+  if (pathname === '/api/auth/logout' && req.method === 'POST') {
+    const token = extractBearerToken(req);
+    appDb.logout(token);
+    sendJson(res, 200, { ok: true });
+    return true;
+  }
+
+  if (pathname === '/api/state' && req.method === 'GET') {
+    const token = extractBearerToken(req);
+    const user = appDb.getUserByToken(token);
+    if (!user) {
+      sendJson(res, 401, { ok: false, error: 'Authentication required.' });
+      return true;
+    }
+    sendJson(res, 200, {
+      ok: true,
+      state: {
+        bookmarks: user.bookmarks,
+        checklist: user.checklist,
+        checklistAnswers: user.checklistAnswers,
+        assessment: user.assessment,
+        completedFollowUps: user.completedFollowUps,
+      },
+    });
+    return true;
+  }
+
+  if (pathname === '/api/state' && req.method === 'PUT') {
+    const token = extractBearerToken(req);
+    try {
+      const body = await readJsonBody(req);
+      const updated = appDb.updateUserState(token, body);
+      if (!updated) {
+        sendJson(res, 401, { ok: false, error: 'Authentication required.' });
+        return true;
+      }
+      sendJson(res, 200, { ok: true, user: updated });
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message || 'Could not update state.' });
+    }
+    return true;
+  }
 
   if (pathname === '/api/checklists' && req.method === 'GET') {
     const email = parsedUrl.searchParams.get('email') || '';

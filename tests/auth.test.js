@@ -376,6 +376,21 @@ test('ChecklistDatabase saves, isolates per user, lists, and deletes personal ch
     assert.equal(list.length, 1);
     assert.equal(list[0].title, 'Email & Banking Audit');
 
+    // Other user cannot update Jordan's checklist
+    assert.equal(reloadedDb.update(saved.id, 'other@recovera.org', { title: 'Hacked' }), null);
+
+    // Owner can edit and update title, notes, and score
+    const updated = reloadedDb.update(saved.id, 'jordan@recovera.org', {
+      title: 'Updated Email & Bank Audit',
+      notes: 'Also enabled bank SMS alerts',
+      readinessScore: 91,
+      scoreTier: 'Strong Readiness',
+    });
+    assert.equal(updated.title, 'Updated Email & Bank Audit');
+    assert.equal(updated.notes, 'Also enabled bank SMS alerts');
+    assert.equal(updated.readinessScore, 91);
+    assert.ok(updated.updatedAt);
+
     // Owner can delete it
     assert.equal(reloadedDb.remove(saved.id, 'jordan@recovera.org'), true);
     assert.deepEqual(reloadedDb.listByEmail('jordan@recovera.org'), []);

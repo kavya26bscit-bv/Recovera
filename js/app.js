@@ -6,6 +6,25 @@ import {
   updateSavedChecklist,
 } from './checklist-db.js';
 import {
+  apiGetMe,
+  apiLogin,
+  apiLogout,
+  apiRegister,
+  apiUpdateState,
+} from './api-client.js';
+
+function syncUserStateToBackend() {
+  if (!state.activeUser) return;
+  apiUpdateState({
+    bookmarks: state.activeUser.bookmarks || [],
+    checklistAnswers: state.activeUser.checklistAnswers || {},
+    assessment: state.activeUser.assessment || {},
+    completedFollowUps: state.activeUser.completedFollowUps || [],
+  }).catch(() => {
+    // Offline fallback stays safely in localStorage
+  });
+}
+import {
   CHECKLIST_CATEGORIES,
   CYBERCRIME_REPORTING_CHANNELS,
   CYBER_EDUCATION_TOPICS,
@@ -225,11 +244,17 @@ function initAuthHandlers() {
     submitBtn.textContent = 'Verifying...';
 
     try {
-      const result = await auth.login({
+      const creds = {
         email: $('login-email').value,
         password: $('login-password').value,
         remember: $('login-remember').checked,
-      });
+      };
+      let result;
+      try {
+        result = await apiLogin(creds);
+      } catch {
+        result = await auth.login(creds);
+      }
 
       if (!result.ok) {
         if (result.field === 'email') $('login-email-error').textContent = result.error;
@@ -259,12 +284,18 @@ function initAuthHandlers() {
     submitBtn.textContent = 'Creating Account...';
 
     try {
-      const result = await auth.register({
+      const payload = {
         fullName: $('register-name').value,
         email: $('register-email').value,
         password: $('register-password').value,
         confirmPassword: $('register-confirm').value,
-      });
+      };
+      let result;
+      try {
+        result = await apiRegister(payload);
+      } catch {
+        result = await auth.register(payload);
+      }
 
       if (!result.ok) {
         if (result.field === 'name') $('register-name-error').textContent = result.error;
@@ -661,6 +692,7 @@ function renderChecklist(user) {
           item.id,
           opt.value === 'yes'
         );
+        syncUserStateToBackend();
         renderChecklist(state.activeUser);
         renderMissingActionsReport(state.activeUser);
       });
@@ -698,6 +730,7 @@ function renderAssessment(user) {
       }
       btn.addEventListener('click', () => {
         state.activeUser.assessment = auth.saveAssessmentAnswer(state.activeUser.email, q.id, opt.value);
+        syncUserStateToBackend();
         renderAssessment(state.activeUser);
         renderMissingActionsReport(state.activeUser);
       });
@@ -950,6 +983,7 @@ function renderFollowUpChecklist(user) {
           !isCompleted
         );
       }
+      syncUserStateToBackend();
       renderMissingActionsReport(state.activeUser);
     });
     actionsWrap.appendChild(toggleBtn);
@@ -1212,12 +1246,20 @@ function initSaveChecklistForm() {
 }
 
 // ---------- Initialization ----------
-function init() {
+async function init() {
   initTheme();
 
-  const active = auth.getActiveSession();
-  if (active) {
-    state.activeUser = active.user;
+  try {
+    const me = await apiGetMe();
+    if (me && me.ok && me.user) {
+      state.activeUser = me.user;
+    } else if (!me.unauthorized) {
+      const active = auth.getActiveSession();
+      if (active) state.activeUser = active.user;
+    }
+  } catch {
+    const active = auth.getActiveSession();
+    if (active) state.activeUser = active.user;
   }
   updateAuthUI();
 
@@ -1287,12 +1329,14 @@ function applyHubSearch() {
       return;
     }
     state.activeUser.bookmarks = auth.toggleBookmark(state.activeUser.email, state.activeGuideId);
+    syncUserStateToBackend();
     updateModalBookmarkButton();
     renderGuides();
     if (state.currentView === 'dashboard') renderDashboard();
   });
 
-  $('logout-btn').addEventListener('click', () => {
+  $('logout-btn').addEventListener('click', async () => {
+    await apiLogout();
     auth.logout();
     state.activeUser = null;
     updateAuthUI();
