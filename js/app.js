@@ -1,5 +1,6 @@
 import { AuthService, evaluatePasswordStrength } from './crypto-auth.js';
 import {
+  CYBER_EDUCATION_TOPICS,
   DIGITAL_RECOVERY_LAWS,
   LEGAL_CATEGORIES,
   LEGAL_GUIDES,
@@ -310,6 +311,34 @@ function renderRecoveryLaws() {
   });
 }
 
+function renderCyberEducation() {
+  const grid = $('education-grid');
+  if (!grid) return;
+  grid.textContent = '';
+
+  CYBER_EDUCATION_TOPICS.forEach((item) => {
+    const card = createEl('article', 'education-card');
+    card.appendChild(createEl('span', 'guide-category-tag', item.topic));
+    card.appendChild(createEl('h3', '', item.title));
+    card.appendChild(createEl('p', 'law-meaning', item.summary));
+
+    const warnWrap = createEl('div');
+    warnWrap.appendChild(createEl('span', 'education-block-label', 'Warning Signs'));
+    const warnList = createEl('ul', 'education-list');
+    item.warningSigns.forEach((w) => warnList.appendChild(createEl('li', '', w)));
+    warnWrap.appendChild(warnList);
+
+    const safeWrap = createEl('div');
+    safeWrap.appendChild(createEl('span', 'education-block-label', 'Protective Practices'));
+    const safeList = createEl('ul', 'education-list');
+    item.bestPractices.forEach((p) => safeList.appendChild(createEl('li', '', p)));
+    safeWrap.appendChild(safeList);
+
+    card.append(warnWrap, safeWrap);
+    grid.appendChild(card);
+  });
+}
+
 function renderGuides() {
   const grid = $('guides-grid');
   grid.textContent = '';
@@ -491,6 +520,7 @@ function init() {
   initAuthHandlers();
   renderCategoryChips();
   renderRecoveryLaws();
+  renderCyberEducation();
 
   $('hub-search').addEventListener('input', (e) => {
     state.searchQuery = e.target.value;

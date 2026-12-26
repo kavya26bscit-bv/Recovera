@@ -2,6 +2,7 @@ export const LEGAL_CATEGORIES = [
   'All',
   'Consumer Rights',
   'Cyber & Digital',
+  'Identity & Security',
   'Workplace',
   'Housing & Tenant',
   'Financial Recovery',
@@ -110,6 +111,40 @@ export const LEGAL_GUIDES = [
       'Report abusive collectors to financial ombudsmen and consumer protection regulators.',
     ],
   },
+  {
+    id: 'identity-theft-protection',
+    category: 'Identity & Security',
+    title: 'Identity Theft & Account Impersonation',
+    summary:
+      'Recognize when someone misuses your name, phone number, or government ID to open accounts or impersonate you, and learn how to contain the damage.',
+    rights: [
+      'Right to request immediate closure of fraudulent accounts opened in your name.',
+      'Right to place fraud alerts on credit and financial profiles.',
+      'Right to obtain an official cybercrime or police report to clear false liabilities.',
+    ],
+    steps: [
+      'Check bank statements, credit reports, and mobile SIM activity for unrecognized accounts.',
+      'Notify affected banks, telecom providers, and credit bureaus in writing with your ID.',
+      'File an identity theft report with cybercrime authorities and keep the reference number.',
+    ],
+  },
+  {
+    id: 'digital-account-security',
+    category: 'Identity & Security',
+    title: 'Digital Account Security & Takeover Defense',
+    summary:
+      'Practical security habits and legal-readiness steps to harden email, banking, and social accounts against credential stuffing and phishing.',
+    rights: [
+      'Right to expect reasonable security safeguards and breach notifications from service providers.',
+      'Right to revoke third-party app permissions and terminate unauthorized sessions.',
+      'Right to recover verified ownership through official platform grievance channels.',
+    ],
+    steps: [
+      'Replace reused passwords with unique passphrases and enable app-based 2FA.',
+      'Audit connected devices, recovery emails, and phone numbers on all critical accounts.',
+      'Store offline backup codes securely and review login alerts regularly.',
+    ],
+  },
 ];
 
 export const RECOVERY_CHECKLIST_ITEMS = [
@@ -199,6 +234,69 @@ export const DIGITAL_RECOVERY_LAWS = [
       'Electronic records — such as transaction IDs, email headers, bank SMS alerts, and timestamped screenshots — are legally recognized proof in cyber and consumer disputes.',
     yourRight: 'You can use documented digital records to escalate unresolved cases to ombudsmen or consumer courts.',
     actionTip: 'Never delete fraudulent emails or texts; export or back them up with visible dates and URLs.',
+  },
+];
+
+export const CYBER_EDUCATION_TOPICS = [
+  {
+    id: 'edu-cybercrime',
+    topic: 'Cybercrime',
+    title: 'Understanding Cybercrime & Unauthorized Access',
+    summary:
+      'Cybercrime includes any unlawful act targeting computers, networks, or digital accounts — such as hacking, ransomware, credential theft, and online extortion.',
+    warningSigns: [
+      'Unexpected password-reset emails or login alerts from unfamiliar locations.',
+      'Unexplained slowdowns, unknown browser extensions, or locked files.',
+    ],
+    bestPractices: [
+      'Never share one-time passcodes (OTPs) or remote-access links with callers.',
+      'Keep operating systems and browsers updated and report incidents promptly.',
+    ],
+  },
+  {
+    id: 'edu-online-fraud',
+    topic: 'Online Fraud',
+    title: 'Spotting & Preventing Online Financial Fraud',
+    summary:
+      'Online fraudsters use urgency, fake invoices, phishing links, and spoofed customer-care numbers to trick victims into authorizing payments or revealing card details.',
+    warningSigns: [
+      'Messages demanding immediate payment to avoid account suspension or legal arrest.',
+      'Look-alike domain names, shortened payment links, or requests to scan a QR code to "receive" money.',
+    ],
+    bestPractices: [
+      'Verify official support numbers directly on the company’s verified website.',
+      'Freeze cards immediately and dispute unauthorized transactions with your bank.',
+    ],
+  },
+  {
+    id: 'edu-identity-theft',
+    topic: 'Identity Theft',
+    title: 'Protecting Yourself Against Identity Theft',
+    summary:
+      'Identity theft occurs when someone steals personal identifiers — such as your ID number, date of birth, or SIM card — to open loans, commit fraud, or impersonate you.',
+    warningSigns: [
+      'Sudden loss of mobile network signal (possible SIM-swap attack).',
+      'Bills, loan alerts, or tax notices for accounts you never opened.',
+    ],
+    bestPractices: [
+      'Lock your SIM with a carrier PIN and limit sharing ID copies without a clear purpose.',
+      'Monitor credit reports and bank statements regularly for unfamiliar entries.',
+    ],
+  },
+  {
+    id: 'edu-account-security',
+    topic: 'Digital Account Security',
+    title: 'Essential Digital Account Security Hygiene',
+    summary:
+      'Strong account security combines unique credentials, phishing-resistant multi-factor authentication, and regular audits of recovery settings.',
+    warningSigns: [
+      'Reusing the same password across email, banking, and shopping sites.',
+      'Outdated recovery phone numbers or unknown third-party app permissions.',
+    ],
+    bestPractices: [
+      'Use an authenticator app or hardware key instead of SMS 2FA wherever possible.',
+      'Store backup recovery codes offline and review active sessions monthly.',
+    ],
   },
 ];
 
