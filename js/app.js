@@ -3,6 +3,7 @@ import {
   deleteSavedChecklist,
   listSavedChecklists,
   savePersonalChecklist,
+  updateSavedChecklist,
 } from './checklist-db.js';
 import {
   CHECKLIST_CATEGORIES,
@@ -35,6 +36,7 @@ const state = {
   searchQuery: '',
   activeUser: null,
   activeGuideId: null,
+  editingChecklistId: null,
 };
 
 // ---------- DOM Helpers ----------
@@ -1004,15 +1006,101 @@ async function renderSavedChecklists(user) {
   checklists.forEach((entry) => {
     const card = createEl('div', 'saved-snapshot-card');
 
+    if (state.editingChecklistId === entry.id) {
+      const form = createEl('form', 'saved-edit-form');
+
+      const titleInput = createEl('input', 'form-input');
+      titleInput.type = 'text';
+      titleInput.value = entry.title;
+      titleInput.maxLength = 120;
+      titleInput.required = true;
+      titleInput.setAttribute('aria-label', 'Edit checklist title');
+
+      const notesInput = createEl('input', 'form-input');
+      notesInput.type = 'text';
+      notesInput.value = entry.notes || '';
+      notesInput.maxLength = 500;
+      notesInput.placeholder = 'Optional notes';
+      notesInput.setAttribute('aria-label', 'Edit checklist notes');
+
+      const syncLabel = createEl('label', 'checkbox-label');
+      const syncCheckbox = document.createElement('input');
+      syncCheckbox.type = 'checkbox';
+      syncCheckbox.checked = false;
+      syncLabel.append(
+        syncCheckbox,
+        createEl('span', '', 'Also update with my current dashboard answers & score')
+      );
+
+      const editActions = createEl('div', 'saved-snapshot-actions');
+      const saveBtn = createEl('button', 'btn btn-primary followup-action-btn', 'Save Changes');
+      saveBtn.type = 'submit';
+      const cancelBtn = createEl('button', 'btn btn-outline followup-action-btn', 'Cancel');
+      cancelBtn.type = 'button';
+      cancelBtn.addEventListener('click', () => {
+        state.editingChecklistId = null;
+        renderSavedChecklists(state.activeUser);
+      });
+      editActions.append(saveBtn, cancelBtn);
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+        try {
+          const payload = {
+            email: state.activeUser.email,
+            title: titleInput.value,
+            notes: notesInput.value,
+          };
+          if (syncCheckbox.checked) {
+            const report = analyzeMissingRecoveryActions({
+              assessment: state.activeUser.assessment || {},
+              checklistAnswers: state.activeUser.checklistAnswers || {},
+            });
+            payload.readinessScore = report.readinessScore;
+            payload.scoreTier = report.scoreTier;
+            payload.completedCount = report.completedChecklistCount;
+            payload.totalCount = report.totalChecklistCount;
+            payload.checklistAnswers = state.activeUser.checklistAnswers || {};
+            payload.assessment = state.activeUser.assessment || {};
+            payload.completedFollowUps = state.activeUser.completedFollowUps || [];
+          }
+
+          const res = await updateSavedChecklist(entry.id, payload);
+          state.editingChecklistId = null;
+          showSaveChecklistAlert(
+            'success',
+            res.source === 'database'
+              ? `Updated "${res.checklist.title}" in the database.`
+              : `Updated "${res.checklist.title}" in local backup.`
+          );
+          await renderSavedChecklists(state.activeUser);
+        } catch (err) {
+          showSaveChecklistAlert('error', err.message || 'Could not update checklist.');
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save Changes';
+        }
+      });
+
+      form.append(titleInput, notesInput, syncLabel, editActions);
+      card.appendChild(form);
+      list.appendChild(card);
+      return;
+    }
+
     const top = createEl('div', 'saved-snapshot-top');
     top.appendChild(createEl('span', 'saved-snapshot-title', entry.title));
     top.appendChild(createEl('span', 'info-pill', `${entry.readinessScore} / 100 · ${entry.scoreTier}`));
 
     const dateText = entry.savedAt ? new Date(entry.savedAt).toLocaleString() : 'Saved';
+    const updatedSuffix = entry.updatedAt
+      ? ` · Updated ${new Date(entry.updatedAt).toLocaleString()}`
+      : '';
     const meta = createEl(
       'div',
       'saved-snapshot-meta',
-      `${entry.completedCount} of ${entry.totalCount} checklist items completed · Saved ${dateText}`
+      `${entry.completedCount} of ${entry.totalCount} checklist items completed · Saved ${dateText}${updatedSuffix}`
     );
 
     card.append(top, meta);
@@ -1054,6 +1142,13 @@ async function renderSavedChecklists(user) {
       showSaveChecklistAlert('info', `Loaded "${entry.title}" into your dashboard.`);
     });
 
+    const editBtn = createEl('button', 'btn btn-outline followup-action-btn', 'Edit');
+    editBtn.type = 'button';
+    editBtn.addEventListener('click', () => {
+      state.editingChecklistId = entry.id;
+      renderSavedChecklists(state.activeUser);
+    });
+
     const delBtn = createEl('button', 'btn btn-ghost followup-action-btn', 'Delete');
     delBtn.type = 'button';
     delBtn.addEventListener('click', async () => {
@@ -1062,7 +1157,7 @@ async function renderSavedChecklists(user) {
       showSaveChecklistAlert('info', `Deleted "${entry.title}".`);
     });
 
-    actions.append(loadBtn, delBtn);
+    actions.append(loadBtn, editBtn, delBtn);
     card.appendChild(actions);
     list.appendChild(card);
   });

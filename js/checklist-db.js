@@ -68,6 +68,50 @@ export async function savePersonalChecklist(payload) {
   }
 }
 
+export async function updateSavedChecklist(id, payload) {
+  const normalized = String(payload.email || '').trim().toLowerCase();
+  try {
+    const res = await fetch(
+      `/api/checklists/${encodeURIComponent(id)}?email=${encodeURIComponent(normalized)}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    );
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to update checklist.');
+    return { source: 'database', checklist: data.checklist };
+  } catch {
+    const all = readLocal();
+    const index = all.findIndex((item) => item.id === id && item.email === normalized);
+    if (index === -1) {
+      throw new Error('Saved checklist not found.');
+    }
+    const existing = all[index];
+    const nextTitle = payload.title !== undefined ? String(payload.title || '').trim() : existing.title;
+    if (!nextTitle) throw new Error('Checklist title cannot be empty.');
+    const updated = {
+      ...existing,
+      title: nextTitle,
+      notes: payload.notes !== undefined ? String(payload.notes || '').trim() : existing.notes,
+      readinessScore: payload.readinessScore !== undefined ? Number(payload.readinessScore) : existing.readinessScore,
+      scoreTier: payload.scoreTier !== undefined ? String(payload.scoreTier) : existing.scoreTier,
+      completedCount: payload.completedCount !== undefined ? Number(payload.completedCount) : existing.completedCount,
+      totalCount: payload.totalCount !== undefined ? Number(payload.totalCount) : existing.totalCount,
+      checklistAnswers: payload.checklistAnswers ? { ...payload.checklistAnswers } : existing.checklistAnswers,
+      assessment: payload.assessment ? { ...payload.assessment } : existing.assessment,
+      completedFollowUps: Array.isArray(payload.completedFollowUps)
+        ? [...payload.completedFollowUps]
+        : existing.completedFollowUps,
+      updatedAt: new Date().toISOString(),
+    };
+    all[index] = updated;
+    writeLocal(all);
+    return { source: 'local', checklist: updated };
+  }
+}
+
 export async function deleteSavedChecklist(id, email) {
   const normalized = String(email || '').trim().toLowerCase();
   try {

@@ -75,6 +75,27 @@ async function handleApiRequest(req, res, parsedUrl) {
     return true;
   }
 
+  if (pathname.startsWith('/api/checklists/') && req.method === 'PUT') {
+    const id = decodeURIComponent(pathname.slice('/api/checklists/'.length));
+    try {
+      const body = await readJsonBody(req);
+      const email = body.email || parsedUrl.searchParams.get('email') || '';
+      if (!id || !email) {
+        sendJson(res, 400, { ok: false, error: 'Checklist id and email are required.' });
+        return true;
+      }
+      const updated = db.update(id, email, body);
+      if (!updated) {
+        sendJson(res, 404, { ok: false, error: 'Saved checklist not found.' });
+        return true;
+      }
+      sendJson(res, 200, { ok: true, checklist: updated });
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message || 'Could not update checklist.' });
+    }
+    return true;
+  }
+
   if (pathname.startsWith('/api/checklists/') && req.method === 'DELETE') {
     const id = decodeURIComponent(pathname.slice('/api/checklists/'.length));
     const email = parsedUrl.searchParams.get('email') || '';

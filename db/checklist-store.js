@@ -92,6 +92,68 @@ export class ChecklistDatabase {
     return record;
   }
 
+  update(id, email, updates = {}) {
+    const owner = normalizeEmail(email);
+    const targetId = String(id || '').trim();
+    if (!owner || !targetId) {
+      throw new Error('Checklist id and user email are required.');
+    }
+
+    const data = this._readAll();
+    const index = data.checklists.findIndex((item) => item.id === targetId && item.email === owner);
+    if (index === -1) return null;
+
+    const existing = data.checklists[index];
+    const nextTitle =
+      updates.title !== undefined
+        ? String(updates.title || '').trim()
+        : existing.title;
+    if (!nextTitle) {
+      throw new Error('Checklist title cannot be empty.');
+    }
+
+    const updated = {
+      ...existing,
+      title: nextTitle.slice(0, 120),
+      notes:
+        updates.notes !== undefined
+          ? String(updates.notes || '').trim().slice(0, 500)
+          : existing.notes,
+      readinessScore:
+        updates.readinessScore !== undefined && Number.isFinite(Number(updates.readinessScore))
+          ? Math.max(0, Math.min(100, Math.round(Number(updates.readinessScore))))
+          : existing.readinessScore,
+      scoreTier:
+        updates.scoreTier !== undefined
+          ? String(updates.scoreTier || 'Needs Review').slice(0, 40)
+          : existing.scoreTier,
+      completedCount:
+        updates.completedCount !== undefined
+          ? Math.max(0, Math.round(Number(updates.completedCount) || 0))
+          : existing.completedCount,
+      totalCount:
+        updates.totalCount !== undefined
+          ? Math.max(0, Math.round(Number(updates.totalCount) || 0))
+          : existing.totalCount,
+      checklistAnswers:
+        updates.checklistAnswers && typeof updates.checklistAnswers === 'object'
+          ? { ...updates.checklistAnswers }
+          : existing.checklistAnswers,
+      assessment:
+        updates.assessment && typeof updates.assessment === 'object'
+          ? { ...updates.assessment }
+          : existing.assessment,
+      completedFollowUps: Array.isArray(updates.completedFollowUps)
+        ? updates.completedFollowUps.map(String)
+        : existing.completedFollowUps,
+      updatedAt: new Date().toISOString(),
+    };
+
+    data.checklists[index] = updated;
+    this._writeAll(data);
+    return updated;
+  }
+
   remove(id, email) {
     const owner = normalizeEmail(email);
     const targetId = String(id || '').trim();

@@ -2164,6 +2164,12 @@ input {
   gap: 8px;
 }
 
+.saved-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 @media (min-width: 640px) {
   .save-form-fields {
     grid-template-columns: 1fr 1fr;
