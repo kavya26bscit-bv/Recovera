@@ -1307,8 +1307,10 @@ function syncHubAfterContentChange() {
   renderCyberEducation(state.managedContent.education);
   renderFaqs(state.managedContent.faqs);
   if (state.searchQuery.trim()) {
-    const results = searchAllGuidance(state.searchQuery);
+    const results = searchAllGuidance(state.searchQuery, state.managedContent);
     renderGuides(results.guides);
+    renderCyberEducation(results.education);
+    renderFaqs(results.faqs);
   }
 }
 
@@ -1555,7 +1557,7 @@ async function init() {
   renderFaqs(state.managedContent.faqs);
 
 function applyHubSearch() {
-  const results = searchAllGuidance(state.searchQuery);
+  const results = searchAllGuidance(state.searchQuery, state.managedContent);
   const bar = $('search-results-bar');
   const summary = $('search-results-summary');
 
@@ -1617,3 +1619,11 @@ function applyHubSearch() {
 }
 
 init();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Non-fatal if service workers are unavailable
+    });
+  });
+}

@@ -31,11 +31,27 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
+function applySecurityHeaders(res, contentType) {
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; " +
+      "script-src 'self' https://www.gstatic.com; " +
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+      "font-src 'self' https://fonts.gstatic.com; " +
+      "img-src 'self' data:; " +
+      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; " +
+      "frame-ancestors 'none';"
+  );
+}
+
 function sendJson(res, statusCode, payload) {
-  res.writeHead(statusCode, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'X-Content-Type-Options': 'nosniff',
-  });
+  applySecurityHeaders(res, 'application/json; charset=utf-8');
+  res.writeHead(statusCode);
   res.end(JSON.stringify(payload));
 }
 
@@ -262,26 +278,46 @@ const server = http.createServer(async (req, res) => {
 
   const urlPath = parsedUrl.pathname;
   const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
-  let filePath = path.join(__dirname, safePath === '/' || safePath === '\\' ? 'index.html' : safePath);
+  const relativePath = safePath === '/' || safePath === '\\' ? 'index.html' : safePath.replace(/^[/\\]+/, '');
+  const topSegment = relativePath.split(/[/\\]/)[0].toLowerCase();
 
-  if (!filePath.startsWith(__dirname)) {
-    res.writeHead(403, { 'Content-Type': 'text/plain' });
+  // Block direct static access to private server/data/source directories and files
+  const isAllowedStatic =
+    relativePath === 'index.html' ||
+    relativePath === 'manifest.json' ||
+    relativePath === 'sw.js' ||
+    topSegment === 'css' ||
+    topSegment === 'js' ||
+    topSegment === 'assets';
+
+  if (!isAllowedStatic) {
+    applySecurityHeaders(res, 'text/plain; charset=utf-8');
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+
+  const filePath = path.resolve(__dirname, relativePath);
+  const rootPrefix = __dirname.endsWith(path.sep) ? __dirname : __dirname + path.sep;
+
+  if (!filePath.startsWith(rootPrefix)) {
+    applySecurityHeaders(res, 'text/plain; charset=utf-8');
+    res.writeHead(403);
     res.end('Forbidden');
     return;
   }
 
   fs.readFile(filePath, (err, content) => {
     if (err) {
-      res.writeHead(err.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'text/plain' });
+      applySecurityHeaders(res, 'text/plain; charset=utf-8');
+      res.writeHead(err.code === 'ENOENT' ? 404 : 500);
       res.end(err.code === 'ENOENT' ? 'Not Found' : 'Internal Server Error');
       return;
     }
 
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, {
-      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'X-Content-Type-Options': 'nosniff',
-    });
+    applySecurityHeaders(res, MIME_TYPES[ext] || 'application/octet-stream');
+    res.writeHead(200);
     res.end(content);
   });
 });

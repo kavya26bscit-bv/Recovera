@@ -769,7 +769,7 @@ export const RECOVERY_FAQS = [
  * Searches across all legal guides, recovery laws, cyber education topics,
  * digital safety tips, official reporting channels, and FAQs.
  */
-export function searchAllGuidance(query = '') {
+export function searchAllGuidance(query = '', sources = {}) {
   const q = String(query || '').trim().toLowerCase();
   const match = (...fields) =>
     !q ||
@@ -778,13 +778,17 @@ export function searchAllGuidance(query = '') {
       return String(f || '').toLowerCase().includes(q);
     });
 
-  const guides = LEGAL_GUIDES.filter((g) =>
+  const guideSource = Array.isArray(sources.guides) ? sources.guides : LEGAL_GUIDES;
+  const educationSource = Array.isArray(sources.education) ? sources.education : CYBER_EDUCATION_TOPICS;
+  const faqSource = Array.isArray(sources.faqs) ? sources.faqs : RECOVERY_FAQS;
+
+  const guides = guideSource.filter((g) =>
     match(g.category, g.title, g.summary, g.rights, g.steps)
   );
   const laws = DIGITAL_RECOVERY_LAWS.filter((l) =>
     match(l.tag, l.title, l.plainMeaning, l.yourRight, l.actionTip)
   );
-  const education = CYBER_EDUCATION_TOPICS.filter((e) =>
+  const education = educationSource.filter((e) =>
     match(e.topic, e.title, e.summary, e.warningSigns, e.bestPractices)
   );
   const safetyTips = DIGITAL_SAFETY_TIPS.filter((t) =>
@@ -793,7 +797,7 @@ export function searchAllGuidance(query = '') {
   const reporting = CYBERCRIME_REPORTING_CHANNELS.filter((r) =>
     match(r.region, r.title, r.contact, r.urlLabel, r.description)
   );
-  const faqs = RECOVERY_FAQS.filter((f) => match(f.question, f.answer));
+  const faqs = faqSource.filter((f) => match(f.question, f.answer));
 
   const totalMatches =
     guides.length +
