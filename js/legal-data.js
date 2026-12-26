@@ -618,4 +618,49 @@ export function generateFollowUpChecklist({ assessment = {}, checklistAnswers = 
   };
 }
 
+export const DIGITAL_SAFETY_TIPS = [
+  {
+    id: 'tip-passphrases',
+    category: 'Passwords',
+    title: 'Use Long, Unique Passphrases & a Password Manager',
+    tip: 'Avoid reusing passwords across accounts. A 14+ character passphrase unique to each site stops credential-stuffing attacks after data breaches.',
+    quickAction: 'Change any password you use on more than one website, starting with email and banking.',
+  },
+  {
+    id: 'tip-app-2fa',
+    category: 'Authentication',
+    title: 'Prefer Authenticator Apps Over SMS Codes',
+    tip: 'App-based 2FA or security keys stay safe even if someone hijacks your mobile number through a SIM-swap attack.',
+    quickAction: 'Turn on authenticator-app 2FA for your primary email, social media, and banking apps.',
+  },
+  {
+    id: 'tip-phishing',
+    category: 'Fraud Defense',
+    title: 'Pause Before Clicking Urgent Links or QR Codes',
+    tip: 'Scammers create fake urgency about blocked accounts, unpaid bills, or prize refunds. Legitimate banks never ask for OTPs or PINs over phone or chat.',
+    quickAction: 'Always open your bank or service directly via its official app or typed website address.',
+  },
+  {
+    id: 'tip-recovery-audit',
+    category: 'Account Recovery',
+    title: 'Audit Recovery Emails, Phone Numbers & Forwarding',
+    tip: 'Attackers often leave a backdoor recovery address or hidden email filter so they can regain access even after you reset your password.',
+    quickAction: 'Check Settings → Security & Forwarding on your main email account every few months.',
+  },
+  {
+    id: 'tip-device-sessions',
+    category: 'Device Hygiene',
+    title: 'Sign Out Old Devices & Revoke Unused App Permissions',
+    tip: 'Every forgotten laptop, browser session, or third-party app connection expands the ways someone can access your account.',
+    quickAction: 'Remove unfamiliar logged-in devices and keep phone/browser security updates enabled.',
+  },
+  {
+    id: 'tip-backups-alerts',
+    category: 'Monitoring',
+    title: 'Keep Offline Backup Codes & Enable Real-Time Alerts',
+    tip: 'Real-time login and transaction alerts help you freeze compromised accounts in minutes, while offline backup codes prevent permanent lockouts.',
+    quickAction: 'Store printed recovery codes in a safe place and enable instant SMS/push bank alerts.',
+  },
+];
+
 

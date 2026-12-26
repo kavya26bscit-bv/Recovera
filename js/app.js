@@ -8,6 +8,7 @@ import {
   CHECKLIST_CATEGORIES,
   CYBER_EDUCATION_TOPICS,
   DIGITAL_RECOVERY_LAWS,
+  DIGITAL_SAFETY_TIPS,
   LEGAL_CATEGORIES,
   LEGAL_GUIDES,
   RECOVERY_ASSESSMENT_QUESTIONS,
@@ -346,6 +347,27 @@ function renderCyberEducation() {
     safeWrap.appendChild(safeList);
 
     card.append(warnWrap, safeWrap);
+    grid.appendChild(card);
+  });
+}
+
+function renderSafetyTips() {
+  const grid = $('safety-tips-grid');
+  if (!grid) return;
+  grid.textContent = '';
+
+  DIGITAL_SAFETY_TIPS.forEach((item) => {
+    const card = createEl('article', 'safety-tip-card');
+    card.appendChild(createEl('span', 'guide-category-tag', item.category));
+    card.appendChild(createEl('h3', '', item.title));
+    card.appendChild(createEl('p', 'law-meaning', item.tip));
+
+    const actionBox = createEl('div', 'safety-tip-action');
+    actionBox.append(
+      createEl('strong', '', 'Quick Action: '),
+      document.createTextNode(item.quickAction)
+    );
+    card.appendChild(actionBox);
     grid.appendChild(card);
   });
 }
@@ -1003,6 +1025,7 @@ function init() {
   renderCategoryChips();
   renderRecoveryLaws();
   renderCyberEducation();
+  renderSafetyTips();
 
   $('hub-search').addEventListener('input', (e) => {
     state.searchQuery = e.target.value;
