@@ -342,35 +342,39 @@ export const RECOVERY_ASSESSMENT_QUESTIONS = [
     id: 'q-access',
     prompt: '1. Can you still sign in to your primary recovery email account?',
     options: [
-      { value: 'yes', label: 'Yes, I have access' },
-      { value: 'no', label: 'No, I am locked out' },
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+      { value: 'unsure', label: 'Not Sure' },
     ],
-    riskRecommendation: 'Use the email provider’s official account-recovery form immediately and alert contacts of possible impersonation.',
+    riskRecommendation: 'Verify access to your recovery email immediately; if locked out, use the provider’s official recovery form.',
   },
   {
     id: 'q-financial',
     prompt: '2. Are bank cards, UPI, or payment wallets linked to the affected account?',
     options: [
-      { value: 'yes', label: 'Yes, payment methods linked' },
-      { value: 'no', label: 'No payment methods linked' },
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+      { value: 'unsure', label: 'Not Sure' },
     ],
-    riskRecommendation: 'Call your bank’s 24/7 fraud helpline to freeze linked cards and monitor for unauthorized charges.',
+    riskRecommendation: 'Check whether any payment methods are linked and call your bank’s 24/7 fraud helpline to freeze cards if needed.',
   },
   {
     id: 'q-2fa',
     prompt: '3. Is app-based two-factor authentication (2FA) currently enabled?',
     options: [
-      { value: 'yes', label: 'Yes, app 2FA enabled' },
-      { value: 'no', label: 'No / SMS only' },
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+      { value: 'unsure', label: 'Not Sure' },
     ],
-    riskRecommendation: 'Switch to an authenticator app and store offline backup recovery codes.',
+    riskRecommendation: 'Verify your security settings and switch to an authenticator app with offline backup codes.',
   },
   {
     id: 'q-sessions',
     prompt: '4. Have you signed out unknown devices and revoked unfamiliar third-party apps?',
     options: [
-      { value: 'yes', label: 'Yes, sessions audited' },
-      { value: 'no', label: 'Not yet' },
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+      { value: 'unsure', label: 'Not Sure' },
     ],
     riskRecommendation: 'Open account security settings, terminate all active sessions, and remove unknown OAuth apps.',
   },
@@ -378,8 +382,9 @@ export const RECOVERY_ASSESSMENT_QUESTIONS = [
     id: 'q-evidence',
     prompt: '5. Have you saved screenshots, timestamps, or transaction IDs of suspicious activity?',
     options: [
-      { value: 'yes', label: 'Yes, evidence saved' },
-      { value: 'no', label: 'Not yet' },
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+      { value: 'unsure', label: 'Not Sure' },
     ],
     riskRecommendation: 'Capture dated screenshots and transaction references before deleting any suspicious messages.',
   },
@@ -389,19 +394,19 @@ export function evaluateRecoveryAssessment(answers = {}) {
   const answeredCount = RECOVERY_ASSESSMENT_QUESTIONS.filter((q) => Boolean(answers[q.id])).length;
   const recommendations = [];
 
-  if (answers['q-access'] === 'no') {
+  if (answers['q-access'] === 'no' || answers['q-access'] === 'unsure') {
     recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[0].riskRecommendation);
   }
-  if (answers['q-financial'] === 'yes') {
+  if (answers['q-financial'] === 'yes' || answers['q-financial'] === 'unsure') {
     recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[1].riskRecommendation);
   }
-  if (answers['q-2fa'] === 'no') {
+  if (answers['q-2fa'] === 'no' || answers['q-2fa'] === 'unsure') {
     recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[2].riskRecommendation);
   }
-  if (answers['q-sessions'] === 'no') {
+  if (answers['q-sessions'] === 'no' || answers['q-sessions'] === 'unsure') {
     recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[3].riskRecommendation);
   }
-  if (answers['q-evidence'] === 'no') {
+  if (answers['q-evidence'] === 'no' || answers['q-evidence'] === 'unsure') {
     recommendations.push(RECOVERY_ASSESSMENT_QUESTIONS[4].riskRecommendation);
   }
 

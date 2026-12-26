@@ -505,24 +505,42 @@ function renderChecklist(user) {
       : RECOVERY_CHECKLIST_ITEMS.filter((item) => item.category === state.selectedChecklistCategory);
 
   visibleItems.forEach((item) => {
-    const isDone = completedSet.has(item.id);
-    const label = createEl('label', `checklist-item${isDone ? ' completed' : ''}`);
+    const currentAnswer =
+      (user.checklistAnswers && user.checklistAnswers[item.id]) ||
+      (completedSet.has(item.id) ? 'yes' : '');
 
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = isDone;
-    checkbox.addEventListener('change', () => {
-      state.activeUser.checklist = auth.toggleChecklistItem(state.activeUser.email, item.id);
-      renderChecklist(state.activeUser);
-    });
+    const card = createEl(
+      'div',
+      `checklist-item-stack${currentAnswer ? ` status-${currentAnswer}` : ''}`
+    );
 
     const content = createEl('div', 'checklist-content');
     content.appendChild(createEl('span', 'checklist-phase', item.phase));
     content.appendChild(createEl('span', 'checklist-title', item.title));
     content.appendChild(createEl('span', 'checklist-detail', item.detail));
 
-    label.append(checkbox, content);
-    container.appendChild(label);
+    const optionsGroup = createEl('div', 'answer-pill-group');
+    [
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+      { value: 'unsure', label: 'Not Sure' },
+    ].forEach((opt) => {
+      const btn = createEl('button', 'answer-pill-btn', opt.label);
+      btn.type = 'button';
+      if (currentAnswer === opt.value) {
+        btn.classList.add(`selected-${opt.value}`);
+      }
+      btn.addEventListener('click', () => {
+        const updated = auth.setChecklistAnswer(state.activeUser.email, item.id, opt.value);
+        state.activeUser.checklist = updated.checklist;
+        state.activeUser.checklistAnswers = updated.checklistAnswers;
+        renderChecklist(state.activeUser);
+      });
+      optionsGroup.appendChild(btn);
+    });
+
+    card.append(content, optionsGroup);
+    container.appendChild(card);
   });
 }
 

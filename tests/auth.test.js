@@ -198,4 +198,40 @@ test('AuthService and evaluateRecoveryAssessment persist and score structured as
   });
   assert.equal(safe.level, 'Well Protected');
   assert.equal(safe.recommendations.length, 0);
+
+  const unsureRes = evaluateRecoveryAssessment({
+    'q-access': 'unsure',
+    'q-financial': 'unsure',
+    'q-2fa': 'yes',
+    'q-sessions': 'yes',
+    'q-evidence': 'yes',
+  });
+  assert.equal(unsureRes.level, 'Moderate Priority');
+  assert.equal(unsureRes.recommendations.length, 2);
+});
+
+test('AuthService setChecklistAnswer supports yes, no, and unsure options', async () => {
+  const auth = new AuthService({
+    persistentStorage: createMemoryStorage(),
+    sessionStorage: createMemoryStorage(),
+  });
+
+  await auth.register({
+    fullName: 'Casey Morgan',
+    email: 'casey@recovera.org',
+    password: 'Recovera#2026',
+    confirmPassword: 'Recovera#2026',
+  });
+
+  const yesRes = auth.setChecklistAnswer('casey@recovera.org', 'rec-email-2fa', 'yes');
+  assert.deepEqual(yesRes.checklist, ['rec-email-2fa']);
+  assert.equal(yesRes.checklistAnswers['rec-email-2fa'], 'yes');
+
+  const unsureRes = auth.setChecklistAnswer('casey@recovera.org', 'rec-backup-codes', 'unsure');
+  assert.deepEqual(unsureRes.checklist, ['rec-email-2fa']);
+  assert.equal(unsureRes.checklistAnswers['rec-backup-codes'], 'unsure');
+
+  const noRes = auth.setChecklistAnswer('casey@recovera.org', 'rec-email-2fa', 'no');
+  assert.deepEqual(noRes.checklist, []);
+  assert.equal(noRes.checklistAnswers['rec-email-2fa'], 'no');
 });
