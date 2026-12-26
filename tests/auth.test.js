@@ -20,6 +20,7 @@ import {
   searchAllGuidance,
 } from '../js/legal-data.js';
 import { ChecklistDatabase } from '../db/checklist-store.js';
+import { ContentDatabase } from '../db/content-store.js';
 import { isFirebaseConfigured } from '../js/firebase-config.js';
 
 test('validateEmail normalizes and validates email formats', () => {
@@ -470,4 +471,41 @@ test('isFirebaseConfigured detects placeholder vs real Firebase configs', () => 
     }),
     false
   );
+});
+
+test('ContentDatabase manages guides, faqs, and educational resources with CRUD persistence', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'recovera-cms-'));
+  const cmsPath = path.join(tmpDir, 'content.json');
+
+  try {
+    const cms = new ContentDatabase(cmsPath);
+    const initial = cms.getAll();
+    assert.ok(initial.guides.length >= 6);
+    assert.ok(initial.faqs.length >= 6);
+    assert.ok(initial.education.length >= 4);
+
+    // Create FAQ
+    const addedFaq = cms.add('faqs', {
+      question: 'Can I recover a hacked email without a backup phone?',
+      answer: 'Use your offline backup codes or the provider official identity recovery form.',
+    });
+    assert.ok(addedFaq.id.startsWith('faq_'));
+
+    // Update FAQ
+    const updatedFaq = cms.update('faqs', addedFaq.id, {
+      answer: 'Use offline backup codes or complete the official account recovery flow.',
+    });
+    assert.equal(updatedFaq.answer.includes('official account recovery'), true);
+    assert.ok(updatedFaq.updatedAt);
+
+    // Persisted on reload
+    const reloaded = new ContentDatabase(cmsPath);
+    assert.ok(reloaded.getAll().faqs.some((f) => f.id === addedFaq.id));
+
+    // Delete FAQ
+    assert.equal(reloaded.remove('faqs', addedFaq.id), true);
+    assert.equal(reloaded.getAll().faqs.some((f) => f.id === addedFaq.id), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

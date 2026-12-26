@@ -6,6 +6,12 @@ import {
   updateSavedChecklist,
 } from './checklist-db.js';
 import {
+  createContentItem,
+  deleteContentItem,
+  loadManagedContent,
+  updateContentItem,
+} from './content-db.js';
+import {
   apiGetMe,
   apiLogin,
   apiLogout,
@@ -70,6 +76,14 @@ const state = {
   activeUser: null,
   activeGuideId: null,
   editingChecklistId: null,
+  adminTab: 'guides',
+  adminEditId: null,
+  contentSource: 'local',
+  managedContent: {
+    guides: [...LEGAL_GUIDES],
+    faqs: [...RECOVERY_FAQS],
+    education: [...CYBER_EDUCATION_TOPICS],
+  },
 };
 
 // ---------- DOM Helpers ----------
@@ -125,9 +139,11 @@ function navigateTo(viewName, options = {}) {
   }
 
   if (viewName === 'hub') {
-    renderGuides();
+    renderGuides(state.managedContent.guides);
   } else if (viewName === 'dashboard') {
     renderDashboard();
+  } else if (viewName === 'admin') {
+    renderAdminDashboard();
   }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -546,7 +562,7 @@ function renderGuides(items = null) {
 }
 
 function openGuideModal(guideId) {
-  const guide = LEGAL_GUIDES.find((g) => g.id === guideId);
+  const guide = state.managedContent.guides.find((g) => g.id === guideId);
   if (!guide) return;
 
   state.activeGuideId = guideId;
@@ -1278,6 +1294,216 @@ function initSaveChecklistForm() {
   });
 }
 
+function showAdminAlert(type, message) {
+  const el = $('admin-alert');
+  if (!el) return;
+  el.className = `alert ${type}`;
+  el.textContent = message;
+  el.classList.remove('hidden');
+}
+
+function syncHubAfterContentChange() {
+  renderGuides(state.managedContent.guides);
+  renderCyberEducation(state.managedContent.education);
+  renderFaqs(state.managedContent.faqs);
+  if (state.searchQuery.trim()) {
+    const results = searchAllGuidance(state.searchQuery);
+    renderGuides(results.guides);
+  }
+}
+
+function renderAdminForm() {
+  const form = $('admin-content-form');
+  if (!form) return;
+  form.textContent = '';
+
+  const type = state.adminTab;
+  const list = state.managedContent[type] || [];
+  const editing = state.adminEditId ? list.find((i) => i.id === state.adminEditId) : null;
+
+  const heading = createEl(
+    'h3',
+    '',
+    editing
+      ? `Edit ${type === 'guides' ? 'Legal Guide' : type === 'faqs' ? 'FAQ' : 'Educational Resource'}`
+      : `Add New ${type === 'guides' ? 'Legal Guide' : type === 'faqs' ? 'FAQ' : 'Educational Resource'}`
+  );
+  form.appendChild(heading);
+
+  const makeInput = (id, placeholder, value = '') => {
+    const inp = createEl('input', 'form-input');
+    inp.type = 'text';
+    inp.id = id;
+    inp.placeholder = placeholder;
+    inp.value = value;
+    return inp;
+  };
+  const makeTextarea = (id, placeholder, value = '') => {
+    const ta = createEl('textarea', 'admin-textarea');
+    ta.id = id;
+    ta.placeholder = placeholder;
+    ta.value = value;
+    return ta;
+  };
+
+  if (type === 'guides') {
+    const cat = makeInput('adm-category', 'Category (e.g., Cyber & Digital)', editing?.category || '');
+    const title = makeInput('adm-title', 'Guide title', editing?.title || '');
+    title.required = true;
+    const summary = makeTextarea('adm-summary', 'Plain-language summary', editing?.summary || '');
+    summary.required = true;
+    const rights = makeTextarea('adm-rights', 'Key rights (one per line)', (editing?.rights || []).join('\n'));
+    const steps = makeTextarea('adm-steps', 'Recovery steps (one per line)', (editing?.steps || []).join('\n'));
+    form.append(cat, title, summary, rights, steps);
+  } else if (type === 'faqs') {
+    const q = makeInput('adm-question', 'FAQ question', editing?.question || '');
+    q.required = true;
+    const a = makeTextarea('adm-answer', 'Clear, simple answer', editing?.answer || '');
+    a.required = true;
+    form.append(q, a);
+  } else {
+    const topic = makeInput('adm-topic', 'Topic tag (e.g., Online Fraud)', editing?.topic || '');
+    const title = makeInput('adm-title', 'Resource title', editing?.title || '');
+    title.required = true;
+    const summary = makeTextarea('adm-summary', 'Educational summary', editing?.summary || '');
+    summary.required = true;
+    const warn = makeTextarea('adm-warn', 'Warning signs (one per line)', (editing?.warningSigns || []).join('\n'));
+    const best = makeTextarea('adm-best', 'Protective practices (one per line)', (editing?.bestPractices || []).join('\n'));
+    form.append(topic, title, summary, warn, best);
+  }
+
+  const btnRow = createEl('div', 'saved-snapshot-actions');
+  const submitBtn = createEl('button', 'btn btn-primary followup-action-btn', editing ? 'Save Changes' : 'Add Item');
+  submitBtn.type = 'submit';
+  btnRow.appendChild(submitBtn);
+
+  if (editing) {
+    const cancelBtn = createEl('button', 'btn btn-outline followup-action-btn', 'Cancel Edit');
+    cancelBtn.type = 'button';
+    cancelBtn.addEventListener('click', () => {
+      state.adminEditId = null;
+      renderAdminDashboard();
+    });
+    btnRow.appendChild(cancelBtn);
+  }
+  form.appendChild(btnRow);
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    let payload;
+    if (type === 'guides') {
+      payload = {
+        category: $('adm-category').value.trim() || 'Cyber & Digital',
+        title: $('adm-title').value.trim(),
+        summary: $('adm-summary').value.trim(),
+        rights: $('adm-rights').value.split('\n').map((s) => s.trim()).filter(Boolean),
+        steps: $('adm-steps').value.split('\n').map((s) => s.trim()).filter(Boolean),
+      };
+    } else if (type === 'faqs') {
+      payload = {
+        question: $('adm-question').value.trim(),
+        answer: $('adm-answer').value.trim(),
+      };
+    } else {
+      payload = {
+        topic: $('adm-topic').value.trim() || 'Cyber Safety',
+        title: $('adm-title').value.trim(),
+        summary: $('adm-summary').value.trim(),
+        warningSigns: $('adm-warn').value.split('\n').map((s) => s.trim()).filter(Boolean),
+        bestPractices: $('adm-best').value.split('\n').map((s) => s.trim()).filter(Boolean),
+      };
+    }
+
+    try {
+      if (editing) {
+        const res = await updateContentItem(type, editing.id, payload, state.managedContent);
+        const idx = state.managedContent[type].findIndex((i) => i.id === editing.id);
+        if (idx !== -1) state.managedContent[type][idx] = res.item;
+        state.contentSource = res.source;
+        state.adminEditId = null;
+        showAdminAlert('success', 'Content item updated.');
+      } else {
+        const res = await createContentItem(type, payload, state.managedContent);
+        state.managedContent[type].unshift(res.item);
+        state.contentSource = res.source;
+        showAdminAlert('success', 'New content item added.');
+      }
+      syncHubAfterContentChange();
+      renderAdminDashboard();
+    } catch (err) {
+      showAdminAlert('error', err.message || 'Could not save content item.');
+    }
+  };
+}
+
+function renderAdminDashboard() {
+  const counts = $('admin-count-guides');
+  if (!counts) return;
+
+  $('admin-source-pill').textContent = state.contentSource === 'server' ? 'Server Storage' : 'Local Storage';
+  $('admin-count-guides').textContent = String(state.managedContent.guides.length);
+  $('admin-count-faqs').textContent = String(state.managedContent.faqs.length);
+  $('admin-count-education').textContent = String(state.managedContent.education.length);
+
+  document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === state.adminTab);
+  });
+
+  renderAdminForm();
+
+  const list = $('admin-items-list');
+  list.textContent = '';
+  const type = state.adminTab;
+  const items = state.managedContent[type] || [];
+
+  if (items.length === 0) {
+    list.appendChild(createEl('p', 'stat-sub', 'No items in this section yet.'));
+    return;
+  }
+
+  items.forEach((item) => {
+    const card = createEl('div', 'admin-item-card');
+    const tagText = type === 'guides' ? item.category : type === 'faqs' ? 'FAQ' : item.topic;
+    card.appendChild(createEl('span', 'guide-category-tag', tagText));
+    card.appendChild(createEl('div', 'saved-snapshot-title', type === 'faqs' ? item.question : item.title));
+    card.appendChild(createEl('p', 'saved-snapshot-notes', type === 'faqs' ? item.answer : item.summary));
+
+    const actions = createEl('div', 'saved-snapshot-actions');
+    const editBtn = createEl('button', 'btn btn-outline followup-action-btn', 'Edit');
+    editBtn.type = 'button';
+    editBtn.addEventListener('click', () => {
+      state.adminEditId = item.id;
+      renderAdminDashboard();
+    });
+
+    const delBtn = createEl('button', 'btn btn-ghost followup-action-btn', 'Delete');
+    delBtn.type = 'button';
+    delBtn.addEventListener('click', async () => {
+      const res = await deleteContentItem(type, item.id, state.managedContent);
+      state.managedContent[type] = state.managedContent[type].filter((x) => x.id !== item.id);
+      state.contentSource = res.source;
+      if (state.adminEditId === item.id) state.adminEditId = null;
+      syncHubAfterContentChange();
+      renderAdminDashboard();
+      showAdminAlert('info', 'Item deleted.');
+    });
+
+    actions.append(editBtn, delBtn);
+    card.appendChild(actions);
+    list.appendChild(card);
+  });
+}
+
+function initAdminHandlers() {
+  document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.adminTab = btn.getAttribute('data-admin-tab');
+      state.adminEditId = null;
+      renderAdminDashboard();
+    });
+  });
+}
+
 // ---------- Initialization ----------
 async function init() {
   initTheme();
@@ -1314,12 +1540,19 @@ async function init() {
 
   initAuthHandlers();
   initSaveChecklistForm();
+  initAdminHandlers();
+
+  const cms = await loadManagedContent(state.managedContent);
+  state.contentSource = cms.source;
+  state.managedContent = cms.content;
+
   renderCategoryChips();
+  renderGuides(state.managedContent.guides);
   renderRecoveryLaws();
-  renderCyberEducation();
+  renderCyberEducation(state.managedContent.education);
   renderSafetyTips();
   renderReportingChannels();
-  renderFaqs();
+  renderFaqs(state.managedContent.faqs);
 
 function applyHubSearch() {
   const results = searchAllGuidance(state.searchQuery);

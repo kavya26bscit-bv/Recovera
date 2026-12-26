@@ -4,11 +4,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ChecklistDatabase } from './db/checklist-store.js';
 import { AppDatabase } from './db/app-store.js';
+import { ContentDatabase } from './db/content-store.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 const db = new ChecklistDatabase(process.env.RECOVERA_DB_PATH || undefined);
 const appDb = new AppDatabase(process.env.RECOVERA_USERS_DB_PATH || undefined);
+const contentDb = new ContentDatabase(process.env.RECOVERA_CONTENT_DB_PATH || undefined);
 
 function extractBearerToken(req) {
   const header = req.headers.authorization || '';
@@ -143,6 +145,47 @@ async function handleApiRequest(req, res, parsedUrl) {
       sendJson(res, 400, { ok: false, error: err.message || 'Could not update state.' });
     }
     return true;
+  }
+
+  if (pathname === '/api/content' && req.method === 'GET') {
+    sendJson(res, 200, { ok: true, content: contentDb.getAll() });
+    return true;
+  }
+
+  const contentMatch = pathname.match(/^\/api\/content\/(guides|faqs|education)(?:\/([^/]+))?$/);
+  if (contentMatch) {
+    const [, type, rawId] = contentMatch;
+    const id = rawId ? decodeURIComponent(rawId) : '';
+    try {
+      if (req.method === 'POST' && !id) {
+        const body = await readJsonBody(req);
+        const item = contentDb.add(type, body);
+        sendJson(res, 201, { ok: true, item });
+        return true;
+      }
+      if (req.method === 'PUT' && id) {
+        const body = await readJsonBody(req);
+        const item = contentDb.update(type, id, body);
+        if (!item) {
+          sendJson(res, 404, { ok: false, error: 'Content item not found.' });
+          return true;
+        }
+        sendJson(res, 200, { ok: true, item });
+        return true;
+      }
+      if (req.method === 'DELETE' && id) {
+        const deleted = contentDb.remove(type, id);
+        if (!deleted) {
+          sendJson(res, 404, { ok: false, error: 'Content item not found.' });
+          return true;
+        }
+        sendJson(res, 200, { ok: true, deletedId: id });
+        return true;
+      }
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message || 'Content request failed.' });
+      return true;
+    }
   }
 
   if (pathname === '/api/checklists' && req.method === 'GET') {
