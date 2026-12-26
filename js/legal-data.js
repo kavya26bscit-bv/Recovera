@@ -162,6 +162,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Email',
     title: 'Enable app-based 2FA on primary recovery email',
     detail: 'Protect your main email with an authenticator app rather than SMS.',
+    explanation: 'Your email resets passwords for almost all other accounts. App-based 2FA stops attackers even if they steal your password or hijack your phone number.',
   },
   {
     id: 'rec-backup-codes',
@@ -169,6 +170,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Email',
     title: 'Store offline backup recovery codes securely',
     detail: 'Keep single-use recovery codes in a safe offline location.',
+    explanation: 'If you lose your phone or authenticator app, backup codes let you unlock your account quickly without waiting on lengthy support reviews.',
   },
   {
     id: 'rec-email-forwarding',
@@ -176,6 +178,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Email',
     title: 'Check email forwarding rules & recovery addresses',
     detail: 'Ensure attackers have not added hidden auto-forwarding filters.',
+    explanation: 'Attackers sometimes hide forwarding rules so they keep receiving your password-reset emails and bank alerts even after you change your password.',
   },
   {
     id: 'rec-revoke-sessions',
@@ -183,6 +186,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Social Media',
     title: 'Sign out unknown active sessions & revoke third-party apps',
     detail: 'Remove unfamiliar devices and OAuth app permissions immediately.',
+    explanation: 'Signed-in devices and connected apps can keep accessing your account in the background even after a password change.',
   },
   {
     id: 'rec-social-alerts',
@@ -190,6 +194,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Social Media',
     title: 'Enable login alerts & verify linked phone/email',
     detail: 'Get notified of unrecognized logins and lock down profile recovery.',
+    explanation: 'Instant alerts warn you the moment someone tries to sign in, giving you time to lock them out before they impersonate you.',
   },
   {
     id: 'rec-password-audit',
@@ -197,6 +202,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Banking',
     title: 'Use unique passwords for banking and payment accounts',
     detail: 'Never reuse passwords across financial, email, and social accounts.',
+    explanation: 'If a shopping or social site has a data leak, hackers try that same password on banking apps. Unique passwords block that chain reaction.',
   },
   {
     id: 'rec-freeze-bank',
@@ -204,6 +210,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Banking',
     title: 'Save bank fraud helpline for instant card/account freeze',
     detail: 'Prompt reporting limits unauthorized transaction liability.',
+    explanation: 'Reporting fraud fast helps freeze stolen funds and protects you under limited-liability rules for unauthorized transactions.',
   },
   {
     id: 'rec-credit-alert',
@@ -211,6 +218,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Banking',
     title: 'Enable transaction alerts & monitor account statements',
     detail: 'Watch for follow-up unauthorized debits over the next 90 days.',
+    explanation: 'Fraudsters often test small charges before taking larger amounts. Real-time alerts help you spot and stop them immediately.',
   },
   {
     id: 'rec-evidence-log',
@@ -218,6 +226,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Other Digital Accounts',
     title: 'Log unauthorized transactions, URLs, and timestamps',
     detail: 'Capture screenshots and transaction IDs before messages disappear.',
+    explanation: 'Banks, platforms, and cybercrime officers rely on dated screenshots and transaction IDs to investigate and process recovery claims.',
   },
   {
     id: 'rec-cyber-report',
@@ -225,6 +234,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Other Digital Accounts',
     title: 'File an official cybercrime report & save reference ID',
     detail: 'Provide the official reference number to your bank or platform.',
+    explanation: 'An official report number creates a legal record and often speeds up account freezes, disputes, and refund reviews.',
   },
   {
     id: 'rec-sim-pin',
@@ -232,6 +242,7 @@ export const RECOVERY_CHECKLIST_ITEMS = [
     phase: 'Other Digital Accounts',
     title: 'Set a carrier SIM-lock PIN to prevent SIM-swapping',
     detail: 'Protect phone-number-based logins across cloud and utility accounts.',
+    explanation: 'A carrier PIN stops scammers from transferring your phone number to their own SIM card to intercept your OTP login codes.',
   },
 ];
 
@@ -347,6 +358,7 @@ export const RECOVERY_ASSESSMENT_QUESTIONS = [
       { value: 'unsure', label: 'Not Sure' },
     ],
     riskRecommendation: 'Verify access to your recovery email immediately; if locked out, use the provider’s official recovery form.',
+    explanation: 'Without your main email, you may be unable to receive reset links or security alerts for your other accounts.',
   },
   {
     id: 'q-financial',
@@ -357,6 +369,7 @@ export const RECOVERY_ASSESSMENT_QUESTIONS = [
       { value: 'unsure', label: 'Not Sure' },
     ],
     riskRecommendation: 'Check whether any payment methods are linked and call your bank’s 24/7 fraud helpline to freeze cards if needed.',
+    explanation: 'Linked payment methods put your money at immediate risk if someone gains access to the account.',
   },
   {
     id: 'q-2fa',
@@ -367,6 +380,7 @@ export const RECOVERY_ASSESSMENT_QUESTIONS = [
       { value: 'unsure', label: 'Not Sure' },
     ],
     riskRecommendation: 'Verify your security settings and switch to an authenticator app with offline backup codes.',
+    explanation: 'App-based 2FA adds a second lock that is much harder for scammers to bypass than passwords or SMS texts.',
   },
   {
     id: 'q-sessions',
@@ -377,6 +391,7 @@ export const RECOVERY_ASSESSMENT_QUESTIONS = [
       { value: 'unsure', label: 'Not Sure' },
     ],
     riskRecommendation: 'Open account security settings, terminate all active sessions, and remove unknown OAuth apps.',
+    explanation: 'Leaving old devices or unfamiliar apps connected lets someone stay inside your account without knowing your new password.',
   },
   {
     id: 'q-evidence',
@@ -387,6 +402,7 @@ export const RECOVERY_ASSESSMENT_QUESTIONS = [
       { value: 'unsure', label: 'Not Sure' },
     ],
     riskRecommendation: 'Capture dated screenshots and transaction references before deleting any suspicious messages.',
+    explanation: 'Saved proof makes it much easier for banks, platforms, and police to confirm what happened and help you recover.',
   },
 ];
 
@@ -441,6 +457,7 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
       category: 'Email',
       priority: 'Critical',
       action: RECOVERY_ASSESSMENT_QUESTIONS[0].riskRecommendation,
+      explanation: RECOVERY_ASSESSMENT_QUESTIONS[0].explanation,
     });
   } else if (assessment['q-access'] === 'unsure') {
     needsVerification.push({
@@ -449,6 +466,7 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
       category: 'Email',
       priority: 'Verify',
       action: RECOVERY_ASSESSMENT_QUESTIONS[0].riskRecommendation,
+      explanation: RECOVERY_ASSESSMENT_QUESTIONS[0].explanation,
     });
   }
 
@@ -459,6 +477,7 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
       category: 'Banking',
       priority: 'High',
       action: RECOVERY_ASSESSMENT_QUESTIONS[1].riskRecommendation,
+      explanation: RECOVERY_ASSESSMENT_QUESTIONS[1].explanation,
     });
   } else if (assessment['q-financial'] === 'unsure') {
     needsVerification.push({
@@ -467,6 +486,7 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
       category: 'Banking',
       priority: 'Verify',
       action: RECOVERY_ASSESSMENT_QUESTIONS[1].riskRecommendation,
+      explanation: RECOVERY_ASSESSMENT_QUESTIONS[1].explanation,
     });
   }
 
@@ -480,6 +500,7 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
         category: qId === 'q-sessions' ? 'Social Media' : qId === 'q-evidence' ? 'Other Digital Accounts' : 'Email',
         priority: 'High',
         action: q.riskRecommendation,
+        explanation: q.explanation,
       });
     } else if (assessment[qId] === 'unsure') {
       needsVerification.push({
@@ -488,6 +509,7 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
         category: qId === 'q-sessions' ? 'Social Media' : qId === 'q-evidence' ? 'Other Digital Accounts' : 'Email',
         priority: 'Verify',
         action: q.riskRecommendation,
+        explanation: q.explanation,
       });
     }
   });
@@ -502,6 +524,7 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
         category: item.phase,
         priority: 'Action Needed',
         action: `${item.title} — ${item.detail}`,
+        explanation: item.explanation,
       });
     } else if (ans === 'unsure') {
       needsVerification.push({
@@ -510,6 +533,7 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
         category: item.phase,
         priority: 'Verify',
         action: `Verify: ${item.title} — ${item.detail}`,
+        explanation: item.explanation,
       });
     }
   });

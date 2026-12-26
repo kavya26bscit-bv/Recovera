@@ -259,6 +259,9 @@ test('analyzeMissingRecoveryActions identifies missing and unverified actions ac
   assert.equal(report.verifyCount, 2); // q-2fa (unsure), rec-revoke-sessions (unsure)
   assert.ok(report.missingActions.some((a) => a.id === 'rec-freeze-bank' && a.category === 'Banking'));
   assert.ok(report.needsVerification.some((a) => a.id === 'rec-revoke-sessions' && a.category === 'Social Media'));
+  assert.ok(report.missingActions.every((a) => typeof a.explanation === 'string' && a.explanation.length > 20));
+  assert.ok(report.needsVerification.every((a) => typeof a.explanation === 'string' && a.explanation.length > 20));
+  assert.ok(RECOVERY_CHECKLIST_ITEMS.every((item) => typeof item.explanation === 'string' && item.explanation.length > 20));
 
   const allYesChecklist = Object.fromEntries(
     RECOVERY_CHECKLIST_ITEMS.map((item) => [item.id, 'yes'])

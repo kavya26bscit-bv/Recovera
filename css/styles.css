@@ -1326,6 +1326,53 @@ input {
   color: var(--text-secondary);
 }
 
+.checklist-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.missing-flag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.missing-flag.flag-missing {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.missing-flag.flag-verify {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.missing-flag.flag-pending {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.checklist-explanation {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
+  border-left: 3px solid var(--accent);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.checklist-item-stack.status-no .checklist-explanation {
+  border-left-color: var(--danger);
+}
+
 .checklist-item-stack {
   display: flex;
   flex-direction: column;
@@ -1559,16 +1606,19 @@ input {
 .missing-action-row.priority-high,
 .missing-action-row.priority-action {
   border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  border-left: 4px solid var(--danger);
   background: var(--danger-soft);
 }
 
 .missing-action-row.priority-verify {
   border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  border-left: 4px solid var(--accent);
   background: var(--accent-soft);
 }
 
 .missing-action-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-size: 0.74rem;
@@ -1577,9 +1627,30 @@ input {
   letter-spacing: 0.04em;
 }
 
+.missing-action-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.missing-action-row.priority-verify .missing-action-badge {
+  background: var(--accent);
+}
+
 .missing-action-text {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--text-primary);
+}
+
+.missing-action-explanation {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
 }
 
 .score-banner {

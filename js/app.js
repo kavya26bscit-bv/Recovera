@@ -517,9 +517,25 @@ function renderChecklist(user) {
     );
 
     const content = createEl('div', 'checklist-content');
-    content.appendChild(createEl('span', 'checklist-phase', item.phase));
+    const headRow = createEl('div', 'checklist-head-row');
+    headRow.appendChild(createEl('span', 'checklist-phase', item.phase));
+    if (currentAnswer === 'no') {
+      headRow.appendChild(createEl('span', 'missing-flag flag-missing', 'Missing Action'));
+    } else if (currentAnswer === 'unsure') {
+      headRow.appendChild(createEl('span', 'missing-flag flag-verify', 'Needs Verification'));
+    } else if (!currentAnswer) {
+      headRow.appendChild(createEl('span', 'missing-flag flag-pending', 'Incomplete'));
+    }
+    content.appendChild(headRow);
     content.appendChild(createEl('span', 'checklist-title', item.title));
     content.appendChild(createEl('span', 'checklist-detail', item.detail));
+
+    if (currentAnswer !== 'yes' && item.explanation) {
+      const explainBox = createEl('div', 'checklist-explanation');
+      const strong = createEl('strong', '', 'Why this matters: ');
+      explainBox.append(strong, document.createTextNode(item.explanation));
+      content.appendChild(explainBox);
+    }
 
     const optionsGroup = createEl('div', 'answer-pill-group');
     [
@@ -647,9 +663,16 @@ function renderMissingActionsReport(user) {
     const pKey = entry.priority.toLowerCase().split(' ')[0];
     const row = createEl('div', `missing-action-row priority-${pKey}`);
     const meta = createEl('div', 'missing-action-meta');
-    meta.appendChild(createEl('span', '', `${entry.priority} · ${entry.category} (${entry.source})`));
+    meta.appendChild(createEl('span', 'missing-action-badge', entry.priority));
+    meta.appendChild(createEl('span', '', `${entry.category} (${entry.source})`));
     row.appendChild(meta);
     row.appendChild(createEl('div', 'missing-action-text', entry.action));
+    if (entry.explanation) {
+      const explain = createEl('p', 'missing-action-explanation');
+      const label = createEl('strong', '', 'Why this matters: ');
+      explain.append(label, document.createTextNode(entry.explanation));
+      row.appendChild(explain);
+    }
     list.appendChild(row);
   });
 }
