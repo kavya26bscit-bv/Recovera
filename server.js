@@ -2,9 +2,11 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ChecklistDatabase } from './db/checklist-store.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
+const db = new ChecklistDatabase(process.env.RECOVERA_DB_PATH || undefined);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -17,8 +19,93 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
-const server = http.createServer((req, res) => {
-  const urlPath = (req.url || '/').split('?')[0];
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(JSON.stringify(payload));
+}
+
+function readJsonBody(req, maxBytes = 1024 * 64) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error('Request body too large.'));
+        req.destroy();
+        return;
+      }
+      raw += chunk;
+    });
+    req.on('end', () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error('Invalid JSON payload.'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+async function handleApiRequest(req, res, parsedUrl) {
+  const pathname = parsedUrl.pathname;
+
+  if (pathname === '/api/checklists' && req.method === 'GET') {
+    const email = parsedUrl.searchParams.get('email') || '';
+    if (!email) {
+      sendJson(res, 400, { ok: false, error: 'Email query parameter is required.' });
+      return true;
+    }
+    sendJson(res, 200, { ok: true, checklists: db.listByEmail(email) });
+    return true;
+  }
+
+  if (pathname === '/api/checklists' && req.method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const saved = db.save(body);
+      sendJson(res, 201, { ok: true, checklist: saved });
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message || 'Could not save checklist.' });
+    }
+    return true;
+  }
+
+  if (pathname.startsWith('/api/checklists/') && req.method === 'DELETE') {
+    const id = decodeURIComponent(pathname.slice('/api/checklists/'.length));
+    const email = parsedUrl.searchParams.get('email') || '';
+    if (!id || !email) {
+      sendJson(res, 400, { ok: false, error: 'Checklist id and email are required.' });
+      return true;
+    }
+    const deleted = db.remove(id, email);
+    if (!deleted) {
+      sendJson(res, 404, { ok: false, error: 'Saved checklist not found.' });
+      return true;
+    }
+    sendJson(res, 200, { ok: true, deletedId: id });
+    return true;
+  }
+
+  return false;
+}
+
+const server = http.createServer(async (req, res) => {
+  const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+
+  if (parsedUrl.pathname.startsWith('/api/')) {
+    const handled = await handleApiRequest(req, res, parsedUrl);
+    if (!handled) {
+      sendJson(res, 404, { ok: false, error: 'API endpoint not found.' });
+    }
+    return;
+  }
+
+  const urlPath = parsedUrl.pathname;
   const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
   let filePath = path.join(__dirname, safePath === '/' || safePath === '\\' ? 'index.html' : safePath);
 

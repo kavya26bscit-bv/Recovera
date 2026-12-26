@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   AuthService,
   createMemoryStorage,
@@ -14,6 +17,7 @@ import {
   evaluateRecoveryAssessment,
   generateFollowUpChecklist,
 } from '../js/legal-data.js';
+import { ChecklistDatabase } from '../db/checklist-store.js';
 
 test('validateEmail normalizes and validates email formats', () => {
   const valid = validateEmail('  Alex.Morgan@Example.COM ');
@@ -335,4 +339,45 @@ test('AuthService setFollowUpStatus persists completed and pending states per us
   const afterPending = auth.setFollowUpStatus('morgan@recovera.org', 'q-access', false);
   assert.deepEqual(afterPending, ['rec-freeze-bank']);
   assert.deepEqual(auth.getActiveSession().user.completedFollowUps, ['rec-freeze-bank']);
+});
+
+test('ChecklistDatabase saves, isolates per user, lists, and deletes personal checklists', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'recovera-db-'));
+  const dbPath = path.join(tmpDir, 'test-db.json');
+
+  try {
+    const db = new ChecklistDatabase(dbPath);
+    const saved = db.save({
+      email: 'Jordan@Recovera.org',
+      title: 'Email & Banking Audit',
+      notes: 'Enabled authenticator app',
+      readinessScore: 73,
+      scoreTier: 'Good Readiness',
+      completedCount: 8,
+      totalCount: 11,
+      checklistAnswers: { 'rec-email-2fa': 'yes', 'rec-freeze-bank': 'no' },
+      assessment: { 'q-access': 'yes' },
+      completedFollowUps: ['rec-email-2fa'],
+    });
+
+    assert.ok(saved.id.startsWith('chk_'));
+    assert.equal(saved.email, 'jordan@recovera.org');
+    assert.equal(saved.readinessScore, 73);
+
+    // Other user cannot see or delete Jordan's checklist
+    assert.deepEqual(db.listByEmail('other@recovera.org'), []);
+    assert.equal(db.remove(saved.id, 'other@recovera.org'), false);
+
+    // Owner sees it persisted on disk
+    const reloadedDb = new ChecklistDatabase(dbPath);
+    const list = reloadedDb.listByEmail('jordan@recovera.org');
+    assert.equal(list.length, 1);
+    assert.equal(list[0].title, 'Email & Banking Audit');
+
+    // Owner can delete it
+    assert.equal(reloadedDb.remove(saved.id, 'jordan@recovera.org'), true);
+    assert.deepEqual(reloadedDb.listByEmail('jordan@recovera.org'), []);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

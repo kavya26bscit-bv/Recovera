@@ -1,5 +1,10 @@
 import { AuthService, evaluatePasswordStrength } from './crypto-auth.js';
 import {
+  deleteSavedChecklist,
+  listSavedChecklists,
+  savePersonalChecklist,
+} from './checklist-db.js';
+import {
   CHECKLIST_CATEGORIES,
   CYBER_EDUCATION_TOPICS,
   DIGITAL_RECOVERY_LAWS,
@@ -446,6 +451,7 @@ function renderDashboard() {
   renderChecklist(user);
   renderAssessment(user);
   renderMissingActionsReport(user);
+  renderSavedChecklists(user);
 
   const list = $('saved-guides-list');
   list.textContent = '';
@@ -830,6 +836,147 @@ function renderFollowUpChecklist(user) {
   }
 }
 
+function showSaveChecklistAlert(type, message) {
+  const el = $('save-checklist-alert');
+  if (!el) return;
+  el.className = `alert ${type}`;
+  el.textContent = message;
+  el.classList.remove('hidden');
+}
+
+async function renderSavedChecklists(user) {
+  const list = $('saved-checklists-list');
+  const sourcePill = $('db-source-pill');
+  if (!list || !user) return;
+
+  const { source, checklists } = await listSavedChecklists(user.email);
+  if (sourcePill) {
+    sourcePill.textContent = source === 'database' ? 'Server Database' : 'Local Backup';
+  }
+
+  list.textContent = '';
+  if (checklists.length === 0) {
+    list.appendChild(
+      createEl('p', 'stat-sub', 'No saved personal recovery checklists yet. Use the form above to save a snapshot.')
+    );
+    return;
+  }
+
+  checklists.forEach((entry) => {
+    const card = createEl('div', 'saved-snapshot-card');
+
+    const top = createEl('div', 'saved-snapshot-top');
+    top.appendChild(createEl('span', 'saved-snapshot-title', entry.title));
+    top.appendChild(createEl('span', 'info-pill', `${entry.readinessScore} / 100 · ${entry.scoreTier}`));
+
+    const dateText = entry.savedAt ? new Date(entry.savedAt).toLocaleString() : 'Saved';
+    const meta = createEl(
+      'div',
+      'saved-snapshot-meta',
+      `${entry.completedCount} of ${entry.totalCount} checklist items completed · Saved ${dateText}`
+    );
+
+    card.append(top, meta);
+    if (entry.notes) {
+      card.appendChild(createEl('p', 'saved-snapshot-notes', entry.notes));
+    }
+
+    const actions = createEl('div', 'saved-snapshot-actions');
+    const loadBtn = createEl('button', 'btn btn-outline followup-action-btn', 'Load Snapshot');
+    loadBtn.type = 'button';
+    loadBtn.addEventListener('click', () => {
+      // Restore checklist answers, assessment answers, and follow-up statuses
+      RECOVERY_CHECKLIST_ITEMS.forEach((item) => {
+        const savedAns = entry.checklistAnswers?.[item.id];
+        if (savedAns) {
+          auth.setChecklistAnswer(state.activeUser.email, item.id, savedAns);
+        }
+      });
+      RECOVERY_ASSESSMENT_QUESTIONS.forEach((q) => {
+        const savedQ = entry.assessment?.[q.id];
+        if (savedQ) {
+          auth.saveAssessmentAnswer(state.activeUser.email, q.id, savedQ);
+        }
+      });
+      const completedSet = new Set(entry.completedFollowUps || []);
+      const allIds = [
+        ...RECOVERY_CHECKLIST_ITEMS.map((i) => i.id),
+        ...RECOVERY_ASSESSMENT_QUESTIONS.map((q) => q.id),
+      ];
+      allIds.forEach((id) => {
+        auth.setFollowUpStatus(state.activeUser.email, id, completedSet.has(id));
+      });
+
+      const refreshed = auth.getActiveSession();
+      if (refreshed) state.activeUser = refreshed.user;
+      renderChecklist(state.activeUser);
+      renderAssessment(state.activeUser);
+      renderMissingActionsReport(state.activeUser);
+      showSaveChecklistAlert('info', `Loaded "${entry.title}" into your dashboard.`);
+    });
+
+    const delBtn = createEl('button', 'btn btn-ghost followup-action-btn', 'Delete');
+    delBtn.type = 'button';
+    delBtn.addEventListener('click', async () => {
+      await deleteSavedChecklist(entry.id, state.activeUser.email);
+      renderSavedChecklists(state.activeUser);
+      showSaveChecklistAlert('info', `Deleted "${entry.title}".`);
+    });
+
+    actions.append(loadBtn, delBtn);
+    card.appendChild(actions);
+    list.appendChild(card);
+  });
+}
+
+function initSaveChecklistForm() {
+  const form = $('save-checklist-form');
+  if (!form) return;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.activeUser) return;
+
+    const btn = $('save-checklist-btn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    try {
+      const report = analyzeMissingRecoveryActions({
+        assessment: state.activeUser.assessment || {},
+        checklistAnswers: state.activeUser.checklistAnswers || {},
+      });
+
+      const res = await savePersonalChecklist({
+        email: state.activeUser.email,
+        title: $('checklist-save-title').value,
+        notes: $('checklist-save-notes').value,
+        readinessScore: report.readinessScore,
+        scoreTier: report.scoreTier,
+        completedCount: report.completedChecklistCount,
+        totalCount: report.totalChecklistCount,
+        checklistAnswers: state.activeUser.checklistAnswers || {},
+        assessment: state.activeUser.assessment || {},
+        completedFollowUps: state.activeUser.completedFollowUps || [],
+      });
+
+      form.reset();
+      showSaveChecklistAlert(
+        'success',
+        res.source === 'database'
+          ? `Saved "${res.checklist.title}" to the database.`
+          : `Server offline — saved "${res.checklist.title}" to local backup.`
+      );
+      await renderSavedChecklists(state.activeUser);
+    } catch (err) {
+      showSaveChecklistAlert('error', err.message || 'Could not save checklist.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save to Database';
+    }
+  });
+}
+
 // ---------- Initialization ----------
 function init() {
   initTheme();
@@ -852,6 +999,7 @@ function init() {
   $('user-pill').addEventListener('click', () => navigateTo('dashboard'));
 
   initAuthHandlers();
+  initSaveChecklistForm();
   renderCategoryChips();
   renderRecoveryLaws();
   renderCyberEducation();

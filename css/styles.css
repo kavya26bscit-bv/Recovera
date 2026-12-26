@@ -1830,6 +1830,72 @@ input {
   color: var(--success);
 }
 
+/* ---------- Saved Personal Checklists (Database) ---------- */
+.save-checklist-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.save-form-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.saved-checklists-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.saved-snapshot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+}
+
+.saved-snapshot-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.saved-snapshot-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--text-primary);
+}
+
+.saved-snapshot-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.saved-snapshot-notes {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.saved-snapshot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .save-form-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* ---------- Modal ---------- */
 .modal {
   position: fixed;
