@@ -6,6 +6,7 @@ import {
 } from './checklist-db.js';
 import {
   CHECKLIST_CATEGORIES,
+  CYBERCRIME_REPORTING_CHANNELS,
   CYBER_EDUCATION_TOPICS,
   DIGITAL_RECOVERY_LAWS,
   DIGITAL_SAFETY_TIPS,
@@ -368,6 +369,34 @@ function renderSafetyTips() {
       document.createTextNode(item.quickAction)
     );
     card.appendChild(actionBox);
+    grid.appendChild(card);
+  });
+}
+
+function renderReportingChannels() {
+  const grid = $('reporting-grid');
+  if (!grid) return;
+  grid.textContent = '';
+
+  CYBERCRIME_REPORTING_CHANNELS.forEach((channel) => {
+    const card = createEl('article', 'reporting-card');
+
+    const top = createEl('div', 'reporting-card-top');
+    top.appendChild(createEl('span', 'guide-category-tag', channel.region));
+    top.appendChild(createEl('span', 'reporting-contact', channel.contact));
+
+    card.append(
+      top,
+      createEl('h3', '', channel.title),
+      createEl('p', 'law-meaning', channel.description)
+    );
+
+    const link = createEl('a', 'reporting-link', `Visit ${channel.urlLabel} →`);
+    link.href = channel.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    card.appendChild(link);
+
     grid.appendChild(card);
   });
 }
@@ -1026,6 +1055,7 @@ function init() {
   renderRecoveryLaws();
   renderCyberEducation();
   renderSafetyTips();
+  renderReportingChannels();
 
   $('hub-search').addEventListener('input', (e) => {
     state.searchQuery = e.target.value;

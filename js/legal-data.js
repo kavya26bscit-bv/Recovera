@@ -663,4 +663,67 @@ export const DIGITAL_SAFETY_TIPS = [
   },
 ];
 
+export const CYBERCRIME_REPORTING_CHANNELS = [
+  {
+    id: 'rep-india-portal',
+    region: 'India',
+    title: 'National Cyber Crime Reporting Portal',
+    contact: 'Helpline: 1930 (24/7)',
+    url: 'https://cybercrime.gov.in',
+    urlLabel: 'cybercrime.gov.in',
+    description:
+      'Official Government of India portal to report online financial fraud, account takeovers, identity theft, and cybercrime. Call 1930 immediately for rapid freezing of fraudulent bank/UPI transactions.',
+  },
+  {
+    id: 'rep-india-cert',
+    region: 'India',
+    title: 'CERT-In (Computer Emergency Response Team)',
+    contact: 'Official Advisory Portal',
+    url: 'https://www.cert-in.org.in',
+    urlLabel: 'cert-in.org.in',
+    description:
+      'India’s national nodal agency for cybersecurity incidents, phishing alerts, vulnerability advisories, and technical incident reporting.',
+  },
+  {
+    id: 'rep-india-rbi',
+    region: 'India',
+    title: 'RBI Sachet & Banking Ombudsman',
+    contact: 'Financial Fraud & Disputes',
+    url: 'https://cms.rbi.org.in',
+    urlLabel: 'cms.rbi.org.in',
+    description:
+      'Escalate unresolved bank or payment-provider disputes over unauthorized electronic transactions if your bank does not resolve your complaint.',
+  },
+  {
+    id: 'rep-global-ic3',
+    region: 'United States',
+    title: 'FBI Internet Crime Complaint Center (IC3)',
+    contact: 'Federal Cybercrime Portal',
+    url: 'https://www.ic3.gov',
+    urlLabel: 'ic3.gov',
+    description:
+      'Official U.S. portal for reporting internet-facilitated fraud, phishing, ransomware, and identity theft, paired with FTC IdentityTheft.gov for recovery plans.',
+  },
+  {
+    id: 'rep-global-uk',
+    region: 'United Kingdom',
+    title: 'Action Fraud (National Fraud & Cyber Crime)',
+    contact: 'UK Official Reporting Centre',
+    url: 'https://www.actionfraud.police.uk',
+    urlLabel: 'actionfraud.police.uk',
+    description:
+      'The UK’s national reporting centre for fraud and cybercrime, providing crime reference numbers for banks and insurers.',
+  },
+  {
+    id: 'rep-global-au',
+    region: 'Australia',
+    title: 'ReportCyber (ACSC)',
+    contact: 'Australian Cyber Security Centre',
+    url: 'https://www.cyber.gov.au/report-and-recover/report',
+    urlLabel: 'cyber.gov.au',
+    description:
+      'Official Australian government portal for reporting cybercrime, scams, and compromised online accounts with guided recovery resources.',
+  },
+];
+
 

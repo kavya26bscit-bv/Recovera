@@ -1155,6 +1155,62 @@ input {
   color: var(--primary);
 }
 
+/* ---------- Official Cybercrime Reporting Section ---------- */
+.reporting-section {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border-color);
+}
+
+.reporting-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.reporting-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reporting-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reporting-contact {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.reporting-card h3 {
+  font-size: 1.04rem;
+}
+
+.reporting-link {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.reporting-link:hover {
+  text-decoration: underline;
+}
+
 /* ---------- Dashboard View ---------- */
 .dashboard-container {
   display: flex;
@@ -2076,6 +2132,10 @@ input {
     grid-template-columns: 1fr 1fr;
   }
 
+  .reporting-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .guides-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -2123,6 +2183,10 @@ input {
   }
 
   .safety-tips-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .reporting-grid {
     grid-template-columns: repeat(3, 1fr);
   }
 
