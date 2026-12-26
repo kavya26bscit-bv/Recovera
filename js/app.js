@@ -1,5 +1,10 @@
 import { AuthService, evaluatePasswordStrength } from './crypto-auth.js';
-import { LEGAL_CATEGORIES, LEGAL_GUIDES } from './legal-data.js';
+import {
+  DIGITAL_RECOVERY_LAWS,
+  LEGAL_CATEGORIES,
+  LEGAL_GUIDES,
+  RECOVERY_CHECKLIST_ITEMS,
+} from './legal-data.js';
 
 const auth = new AuthService({
   persistentStorage: window.localStorage,
@@ -40,11 +45,11 @@ function initTheme() {
 
 // ---------- Navigation & Views ----------
 function navigateTo(viewName, options = {}) {
-  // Redirect 'auth' to 'account' if already signed in
+  // Redirect 'auth' to 'dashboard' if already signed in
   if (viewName === 'auth' && state.activeUser) {
-    viewName = 'account';
+    viewName = 'dashboard';
   }
-  if (viewName === 'account' && !state.activeUser) {
+  if (viewName === 'dashboard' && !state.activeUser) {
     viewName = 'auth';
   }
 
@@ -57,10 +62,10 @@ function navigateTo(viewName, options = {}) {
   // Update desktop and mobile nav active states
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     const target = btn.getAttribute('data-nav');
-    const isAuthOrAccount =
-      (target === 'auth' || target === 'account') &&
-      (viewName === 'auth' || viewName === 'account');
-    btn.classList.toggle('active', target === viewName || isAuthOrAccount);
+    const isAuthOrDashboard =
+      (target === 'auth' || target === 'dashboard') &&
+      (viewName === 'auth' || viewName === 'dashboard');
+    btn.classList.toggle('active', target === viewName || isAuthOrDashboard);
   });
 
   if (options.authTab) {
@@ -69,8 +74,8 @@ function navigateTo(viewName, options = {}) {
 
   if (viewName === 'hub') {
     renderGuides();
-  } else if (viewName === 'account') {
-    renderAccount();
+  } else if (viewName === 'dashboard') {
+    renderDashboard();
   }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -89,10 +94,10 @@ function updateAuthUI() {
     $('user-name-label').textContent = user.fullName.split(' ')[0];
     userPill.classList.remove('hidden');
 
-    desktopAuthNav.textContent = 'Account';
-    desktopAuthNav.setAttribute('data-nav', 'account');
-    mobileAuthNav.setAttribute('data-nav', 'account');
-    mobileAuthLabel.textContent = 'Account';
+    desktopAuthNav.textContent = 'Dashboard';
+    desktopAuthNav.setAttribute('data-nav', 'dashboard');
+    mobileAuthNav.setAttribute('data-nav', 'dashboard');
+    mobileAuthLabel.textContent = 'Dashboard';
   } else {
     userPill.classList.add('hidden');
     desktopAuthNav.textContent = 'Sign In';
@@ -217,7 +222,7 @@ function initAuthHandlers() {
       state.activeUser = result.user;
       updateAuthUI();
       $('login-form').reset();
-      navigateTo('hub');
+      navigateTo('dashboard');
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Sign In Securely';
@@ -255,7 +260,7 @@ function initAuthHandlers() {
       updateAuthUI();
       $('register-form').reset();
       updatePasswordStrengthUI('');
-      navigateTo('hub');
+      navigateTo('dashboard');
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Create Secure Account';
@@ -278,6 +283,30 @@ function renderCategoryChips() {
       renderGuides();
     });
     container.appendChild(btn);
+  });
+}
+
+function renderRecoveryLaws() {
+  const grid = $('laws-grid');
+  if (!grid) return;
+  grid.textContent = '';
+
+  DIGITAL_RECOVERY_LAWS.forEach((law) => {
+    const card = createEl('article', 'law-card');
+    card.appendChild(createEl('span', 'guide-category-tag', law.tag));
+    card.appendChild(createEl('h3', '', law.title));
+    card.appendChild(createEl('p', 'law-meaning', law.plainMeaning));
+
+    const rightBox = createEl('div', 'law-callout right');
+    rightBox.appendChild(createEl('span', 'law-callout-label', 'Your Legal Right'));
+    rightBox.appendChild(createEl('span', '', law.yourRight));
+
+    const tipBox = createEl('div', 'law-callout tip');
+    tipBox.appendChild(createEl('span', 'law-callout-label', 'What To Do'));
+    tipBox.appendChild(createEl('span', '', law.actionTip));
+
+    card.append(rightBox, tipBox);
+    grid.appendChild(card);
   });
 }
 
@@ -363,15 +392,23 @@ function closeGuideModal() {
   state.activeGuideId = null;
 }
 
-// ---------- Account View ----------
-function renderAccount() {
+// ---------- Dashboard View ----------
+function renderDashboard() {
   const user = state.activeUser;
   if (!user) return;
 
   $('account-avatar-lg').textContent = user.fullName.trim().charAt(0).toUpperCase() || 'U';
   $('account-heading').textContent = user.fullName;
   $('account-email').textContent = user.email;
+  $('recovery-email-display').textContent = user.email;
   $('saved-count').textContent = String(user.bookmarks.length);
+
+  if (user.createdAt) {
+    const dateLabel = new Date(user.createdAt).toLocaleDateString();
+    $('account-created-pill').textContent = `Joined ${dateLabel}`;
+  }
+
+  renderChecklist(user);
 
   const list = $('saved-guides-list');
   list.textContent = '';
@@ -394,6 +431,42 @@ function renderAccount() {
   });
 }
 
+function renderChecklist(user) {
+  const completedSet = new Set(user.checklist || []);
+  const total = RECOVERY_CHECKLIST_ITEMS.length;
+  const completedCount = RECOVERY_CHECKLIST_ITEMS.filter((item) => completedSet.has(item.id)).length;
+  const percent = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+
+  $('checklist-percent').textContent = `${percent}%`;
+  $('checklist-fraction').textContent = `${completedCount} of ${total} completed`;
+  $('checklist-progress-bar').style.width = `${percent}%`;
+  $('checklist-status-pill').textContent = percent === 100 ? 'Ready' : 'In Progress';
+
+  const container = $('recovery-checklist');
+  container.textContent = '';
+
+  RECOVERY_CHECKLIST_ITEMS.forEach((item) => {
+    const isDone = completedSet.has(item.id);
+    const label = createEl('label', `checklist-item${isDone ? ' completed' : ''}`);
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = isDone;
+    checkbox.addEventListener('change', () => {
+      state.activeUser.checklist = auth.toggleChecklistItem(state.activeUser.email, item.id);
+      renderChecklist(state.activeUser);
+    });
+
+    const content = createEl('div', 'checklist-content');
+    content.appendChild(createEl('span', 'checklist-phase', item.phase));
+    content.appendChild(createEl('span', 'checklist-title', item.title));
+    content.appendChild(createEl('span', 'checklist-detail', item.detail));
+
+    label.append(checkbox, content);
+    container.appendChild(label);
+  });
+}
+
 // ---------- Initialization ----------
 function init() {
   initTheme();
@@ -413,10 +486,11 @@ function init() {
     });
   });
 
-  $('user-pill').addEventListener('click', () => navigateTo('account'));
+  $('user-pill').addEventListener('click', () => navigateTo('dashboard'));
 
   initAuthHandlers();
   renderCategoryChips();
+  renderRecoveryLaws();
 
   $('hub-search').addEventListener('input', (e) => {
     state.searchQuery = e.target.value;
@@ -436,7 +510,7 @@ function init() {
     state.activeUser.bookmarks = auth.toggleBookmark(state.activeUser.email, state.activeGuideId);
     updateModalBookmarkButton();
     renderGuides();
-    if (state.currentView === 'account') renderAccount();
+    if (state.currentView === 'dashboard') renderDashboard();
   });
 
   $('logout-btn').addEventListener('click', () => {

@@ -423,42 +423,123 @@
 
           <div class="category-chips" id="category-chips" role="group" aria-label="Filter by legal category"></div>
           <div class="guides-grid" id="guides-grid"></div>
+
+          <!-- Digital Account Recovery Laws (Plain-Language Section) -->
+          <section class="laws-section" aria-labelledby="laws-heading">
+            <div class="section-header">
+              <span class="section-eyebrow">Know the Law Simply</span>
+              <h2 id="laws-heading" class="section-title">Digital Account Recovery Laws in Simple Language</h2>
+              <p class="section-subtitle">
+                Understanding the core legal principles behind account takeovers, payment fraud, and data privacy helps you act quickly and assert your rights without legal jargon.
+              </p>
+            </div>
+            <div class="laws-grid" id="laws-grid"></div>
+          </section>
         </div>
       </section>
 
-      <!-- VIEW 4: ACCOUNT / PROFILE -->
-      <section id="view-account" class="view" aria-labelledby="account-heading">
-        <div class="container account-container">
-          <div class="account-card">
+      <!-- VIEW 4: USER DASHBOARD (DIGITAL ACCOUNT RECOVERY & CHECKLIST) -->
+      <section id="view-dashboard" class="view" aria-labelledby="account-heading">
+        <div class="container dashboard-container">
+          <!-- Profile & Readiness Banner -->
+          <div class="dashboard-header-card">
             <div class="account-profile-head">
               <div class="account-avatar-lg" id="account-avatar-lg">U</div>
               <div>
+                <span class="section-eyebrow">Personal Recovery Dashboard</span>
                 <h1 id="account-heading" class="account-name">User Name</h1>
                 <p id="account-email" class="account-email">user@example.com</p>
-                <span class="verified-pill">PBKDF2-SHA256 Protected</span>
+                <div class="badge-row">
+                  <span class="verified-pill">PBKDF2-SHA256 Protected</span>
+                  <span class="info-pill" id="account-created-pill">Member</span>
+                </div>
               </div>
             </div>
-
-            <div class="account-stats">
-              <div class="account-stat-box">
-                <span class="account-stat-num" id="saved-count">0</span>
-                <span class="account-stat-lbl">Saved Guides</span>
-              </div>
-              <div class="account-stat-box">
-                <span class="account-stat-num" id="session-status">Active</span>
-                <span class="account-stat-lbl">Session Status</span>
-              </div>
-            </div>
-
-            <div class="account-saved-section">
-              <h2>Bookmarked Legal Guides</h2>
-              <div id="saved-guides-list" class="saved-guides-list"></div>
-            </div>
-
-            <div class="account-actions">
-              <button type="button" class="btn btn-outline" data-nav="hub">Browse Rights Hub</button>
+            <div class="dashboard-header-actions">
+              <button type="button" class="btn btn-outline" data-nav="hub">Rights Hub</button>
               <button type="button" class="btn btn-danger" id="logout-btn">Sign Out</button>
             </div>
+          </div>
+
+          <!-- Stats Row -->
+          <div class="dashboard-stats-grid">
+            <div class="dashboard-stat-card">
+              <span class="account-stat-lbl">Checklist Progress</span>
+              <span class="account-stat-num" id="checklist-percent">0%</span>
+              <span class="stat-sub" id="checklist-fraction">0 of 8 completed</span>
+            </div>
+            <div class="dashboard-stat-card">
+              <span class="account-stat-lbl">Saved Legal Guides</span>
+              <span class="account-stat-num" id="saved-count">0</span>
+              <span class="stat-sub">Bookmarked for quick access</span>
+            </div>
+            <div class="dashboard-stat-card">
+              <span class="account-stat-lbl">Session Security</span>
+              <span class="account-stat-num text-success" id="session-status">Active</span>
+              <span class="stat-sub">Encrypted local session</span>
+            </div>
+          </div>
+
+          <!-- Main Dashboard Grid -->
+          <div class="dashboard-grid">
+            <!-- Digital Account Recovery Information -->
+            <div class="dashboard-panel">
+              <div class="panel-head">
+                <h2>Digital Account Recovery Info</h2>
+                <span class="guide-category-tag">Quick Reference</span>
+              </div>
+
+              <div class="recovery-info-list">
+                <div class="recovery-info-item">
+                  <div class="recovery-info-label">Verified Recovery Email</div>
+                  <div class="recovery-info-value" id="recovery-email-display">user@example.com</div>
+                  <p class="recovery-info-note">Used to identify your encrypted local workspace and saved recovery progress.</p>
+                </div>
+
+                <div class="recovery-info-item">
+                  <div class="recovery-info-label">Banking &amp; Card Compromise</div>
+                  <div class="recovery-info-value">Freeze Card &amp; Request Chargeback</div>
+                  <p class="recovery-info-note">Contact your bank’s 24/7 fraud desk immediately to freeze the card and dispute unauthorized charges.</p>
+                </div>
+
+                <div class="recovery-info-item">
+                  <div class="recovery-info-label">Email or Social Takeover</div>
+                  <div class="recovery-info-value">Revoke Sessions &amp; Rotate 2FA</div>
+                  <p class="recovery-info-note">Sign out all active devices, remove unknown OAuth apps, and switch to authenticator-based 2FA.</p>
+                </div>
+
+                <div class="recovery-info-item">
+                  <div class="recovery-info-label">Evidence Preservation</div>
+                  <div class="recovery-info-value">Timestamps, IDs &amp; Screenshots</div>
+                  <p class="recovery-info-note">Keep transaction references, phishing URLs, and official cybercrime report numbers for legal escalation.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Checklist Progress -->
+            <div class="dashboard-panel">
+              <div class="panel-head">
+                <h2>Recovery Readiness Checklist</h2>
+                <span class="verified-pill" id="checklist-status-pill">In Progress</span>
+              </div>
+
+              <div class="progress-track-wrap" aria-label="Recovery checklist completion">
+                <div class="progress-track">
+                  <div class="progress-fill" id="checklist-progress-bar" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div id="recovery-checklist" class="checklist-list"></div>
+            </div>
+          </div>
+
+          <!-- Bookmarked Legal Guides -->
+          <div class="dashboard-panel">
+            <div class="panel-head">
+              <h2>Bookmarked Legal Guides</h2>
+              <button type="button" class="text-link" data-nav="hub">Browse all guides</button>
+            </div>
+            <div id="saved-guides-list" class="saved-guides-list"></div>
           </div>
         </div>
       </section>

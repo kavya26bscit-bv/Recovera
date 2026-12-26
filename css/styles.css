@@ -999,20 +999,283 @@ input {
   border-top: 1px solid var(--border-color);
 }
 
-/* ---------- Account View ---------- */
-.account-container {
-  max-width: 640px;
+/* ---------- Digital Account Recovery Laws Section ---------- */
+.laws-section {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border-color);
 }
 
-.account-card {
+.laws-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.law-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.law-card h3 {
+  font-size: 1.08rem;
+}
+
+.law-meaning {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+
+.law-callout {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.86rem;
+}
+
+.law-callout.right {
+  background: var(--success-soft);
+  color: var(--text-primary);
+}
+
+.law-callout.tip {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.law-callout-label {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 2px;
+}
+
+.law-callout.right .law-callout-label {
+  color: var(--success);
+}
+
+.law-callout.tip .law-callout-label {
+  color: var(--accent);
+}
+
+/* ---------- Dashboard View ---------- */
+.dashboard-container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dashboard-header-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);
-  padding: 24px 20px;
+  padding: 22px 20px;
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+}
+
+.dashboard-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.info-pill {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.dashboard-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.dashboard-stat-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.text-success {
+  color: var(--success);
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.dashboard-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.panel-head h2 {
+  font-size: 1.12rem;
+}
+
+.recovery-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recovery-info-item {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+}
+
+.recovery-info-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--primary);
+  margin-bottom: 2px;
+}
+
+.recovery-info-value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.98rem;
+  margin-bottom: 4px;
+}
+
+.recovery-info-note {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.progress-track-wrap {
+  width: 100%;
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--success));
+  transition: width 0.25s ease;
+}
+
+.checklist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.checklist-item:hover {
+  border-color: var(--primary);
+}
+
+.checklist-item.completed {
+  background: var(--success-soft);
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+}
+
+.checklist-item input[type="checkbox"] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--success);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.checklist-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.checklist-phase {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.checklist-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.checklist-item.completed .checklist-title {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.checklist-detail {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
 }
 
 .account-profile-head {
@@ -1055,34 +1318,15 @@ input {
   color: var(--success);
 }
 
-.account-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.account-stat-box {
-  background: var(--bg-subtle);
-  border-radius: var(--radius-md);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-}
-
 .account-stat-num {
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.45rem;
   font-weight: 800;
 }
 
 .account-stat-lbl {
   font-size: 0.8rem;
   color: var(--text-secondary);
-}
-
-.account-saved-section h2 {
-  font-size: 1.05rem;
-  margin-bottom: 10px;
 }
 
 .saved-guides-list {
@@ -1099,13 +1343,6 @@ input {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
   background: var(--bg-page);
-}
-
-.account-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: flex-end;
 }
 
 /* ---------- Modal ---------- */
@@ -1234,6 +1471,10 @@ input {
     grid-template-columns: 1fr 1fr;
   }
 
+  .laws-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .guides-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -1244,6 +1485,16 @@ input {
 
   .password-rules {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .dashboard-header-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dashboard-stats-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
@@ -1268,5 +1519,10 @@ input {
 
   .guides-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr 1.15fr;
+    align-items: start;
   }
 }

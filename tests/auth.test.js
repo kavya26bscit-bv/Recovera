@@ -134,3 +134,31 @@ test('AuthService locks out account after 5 consecutive failed attempts', async 
   });
   assert.equal(afterLock.ok, true);
 });
+
+test('AuthService persists digital recovery checklist progress per user', async () => {
+  const auth = new AuthService({
+    persistentStorage: createMemoryStorage(),
+    sessionStorage: createMemoryStorage(),
+  });
+
+  const reg = await auth.register({
+    fullName: 'Jordan Lee',
+    email: 'jordan@recovera.org',
+    password: 'Recovera#2026',
+    confirmPassword: 'Recovera#2026',
+  });
+  assert.deepEqual(reg.user.checklist, []);
+
+  const afterAdd = auth.toggleChecklistItem('jordan@recovera.org', 'rec-email-2fa');
+  assert.deepEqual(afterAdd, ['rec-email-2fa']);
+
+  const afterSecond = auth.toggleChecklistItem('jordan@recovera.org', 'rec-backup-codes');
+  assert.deepEqual(afterSecond, ['rec-email-2fa', 'rec-backup-codes']);
+
+  // Verify persisted in active session user
+  assert.deepEqual(auth.getActiveSession().user.checklist, ['rec-email-2fa', 'rec-backup-codes']);
+
+  // Toggle off
+  const afterRemove = auth.toggleChecklistItem('jordan@recovera.org', 'rec-email-2fa');
+  assert.deepEqual(afterRemove, ['rec-backup-codes']);
+});

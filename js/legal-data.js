@@ -163,3 +163,43 @@ export const RECOVERY_CHECKLIST_ITEMS = [
   },
 ];
 
+export const DIGITAL_RECOVERY_LAWS = [
+  {
+    id: 'law-unauthorized-access',
+    tag: 'Cybercrime & Account Takeover',
+    title: 'Unauthorized Access Is Illegal',
+    plainMeaning:
+      'Logging into your email, social media, or banking account without permission — including via phishing, leaked passwords, or SIM-swapping — is a punishable cyber offense.',
+    yourRight: 'You can file an official cybercrime complaint and request platforms to freeze the compromised account.',
+    actionTip: 'Save suspicious login alerts, IP notices, and any messages from the attacker before changing settings.',
+  },
+  {
+    id: 'law-payment-liability',
+    tag: 'Banking & Payment Protection',
+    title: 'Limited Liability for Prompt Fraud Reporting',
+    plainMeaning:
+      'Financial regulations protect customers from bearing full losses on unauthorized card, UPI, or bank transfers when the fraud is reported promptly.',
+    yourRight: 'You have the right to an immediate card/account freeze and a formal dispute or chargeback investigation.',
+    actionTip: 'Call your bank’s 24/7 fraud helpline immediately and note the complaint ticket number.',
+  },
+  {
+    id: 'law-data-privacy',
+    tag: 'Data Privacy & Identity Rights',
+    title: 'Right to Recover & Protect Personal Data',
+    plainMeaning:
+      'Data protection laws require platforms to safeguard your personal information and provide clear ways to verify ownership and regain control of hijacked accounts.',
+    yourRight: 'You can demand correction or removal of unauthorized content or misused personal details.',
+    actionTip: 'Use official account-recovery portals and submit a written privacy/grievance notice if support stalls.',
+  },
+  {
+    id: 'law-electronic-evidence',
+    tag: 'Digital Evidence & Redress',
+    title: 'Screenshots & Logs Count as Legal Evidence',
+    plainMeaning:
+      'Electronic records — such as transaction IDs, email headers, bank SMS alerts, and timestamped screenshots — are legally recognized proof in cyber and consumer disputes.',
+    yourRight: 'You can use documented digital records to escalate unresolved cases to ombudsmen or consumer courts.',
+    actionTip: 'Never delete fraudulent emails or texts; export or back them up with visible dates and URLs.',
+  },
+];
+
+
