@@ -1,0 +1,450 @@
+import { AuthService, evaluatePasswordStrength } from './crypto-auth.js';
+import { LEGAL_CATEGORIES, LEGAL_GUIDES } from './legal-data.js';
+
+const auth = new AuthService({
+  persistentStorage: window.localStorage,
+  sessionStorage: window.sessionStorage,
+});
+
+const state = {
+  currentView: 'welcome',
+  authMode: 'login',
+  selectedCategory: 'All',
+  searchQuery: '',
+  activeUser: null,
+  activeGuideId: null,
+};
+
+// ---------- DOM Helpers ----------
+const $ = (id) => document.getElementById(id);
+
+function createEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+// ---------- Theme Management ----------
+function initTheme() {
+  const saved = window.localStorage.getItem('recovera_theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+
+  $('theme-toggle').addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    window.localStorage.setItem('recovera_theme', next);
+  });
+}
+
+// ---------- Navigation & Views ----------
+function navigateTo(viewName, options = {}) {
+  // Redirect 'auth' to 'account' if already signed in
+  if (viewName === 'auth' && state.activeUser) {
+    viewName = 'account';
+  }
+  if (viewName === 'account' && !state.activeUser) {
+    viewName = 'auth';
+  }
+
+  state.currentView = viewName;
+
+  document.querySelectorAll('.view').forEach((v) => {
+    v.classList.toggle('active', v.id === `view-${viewName}`);
+  });
+
+  // Update desktop and mobile nav active states
+  document.querySelectorAll('[data-nav]').forEach((btn) => {
+    const target = btn.getAttribute('data-nav');
+    const isAuthOrAccount =
+      (target === 'auth' || target === 'account') &&
+      (viewName === 'auth' || viewName === 'account');
+    btn.classList.toggle('active', target === viewName || isAuthOrAccount);
+  });
+
+  if (options.authTab) {
+    setAuthMode(options.authTab);
+  }
+
+  if (viewName === 'hub') {
+    renderGuides();
+  } else if (viewName === 'account') {
+    renderAccount();
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateAuthUI() {
+  const user = state.activeUser;
+  const userPill = $('user-pill');
+  const desktopAuthNav = $('desktop-auth-nav');
+  const mobileAuthNav = $('mobile-auth-nav');
+  const mobileAuthLabel = $('mobile-auth-label');
+
+  if (user) {
+    const initial = user.fullName.trim().charAt(0).toUpperCase() || 'U';
+    $('user-avatar').textContent = initial;
+    $('user-name-label').textContent = user.fullName.split(' ')[0];
+    userPill.classList.remove('hidden');
+
+    desktopAuthNav.textContent = 'Account';
+    desktopAuthNav.setAttribute('data-nav', 'account');
+    mobileAuthNav.setAttribute('data-nav', 'account');
+    mobileAuthLabel.textContent = 'Account';
+  } else {
+    userPill.classList.add('hidden');
+    desktopAuthNav.textContent = 'Sign In';
+    desktopAuthNav.setAttribute('data-nav', 'auth');
+    mobileAuthNav.setAttribute('data-nav', 'auth');
+    mobileAuthLabel.textContent = 'Sign In';
+  }
+}
+
+// ---------- Auth View Logic ----------
+function setAuthMode(mode) {
+  state.authMode = mode;
+  const isLogin = mode === 'login';
+
+  $('tab-login').classList.toggle('active', isLogin);
+  $('tab-login').setAttribute('aria-selected', String(isLogin));
+  $('tab-register').classList.toggle('active', !isLogin);
+  $('tab-register').setAttribute('aria-selected', String(!isLogin));
+
+  $('login-form').classList.toggle('hidden', !isLogin);
+  $('register-form').classList.toggle('hidden', isLogin);
+
+  clearAuthAlert();
+  clearFieldErrors();
+}
+
+function showAuthAlert(type, message) {
+  const alertEl = $('auth-alert');
+  alertEl.className = `alert ${type}`;
+  alertEl.textContent = message;
+  alertEl.classList.remove('hidden');
+}
+
+function clearAuthAlert() {
+  const alertEl = $('auth-alert');
+  alertEl.classList.add('hidden');
+  alertEl.textContent = '';
+}
+
+function clearFieldErrors() {
+  document.querySelectorAll('.field-error').forEach((el) => {
+    el.textContent = '';
+  });
+}
+
+function updatePasswordStrengthUI(password) {
+  const { score, label, rules } = evaluatePasswordStrength(password);
+  const classes = ['', 'weak', 'fair', 'good', 'strong'];
+  const activeClass = classes[score] || '';
+
+  for (let i = 1; i <= 4; i++) {
+    const bar = $(`str-bar-${i}`);
+    bar.className = 'strength-bar';
+    if (i <= score && activeClass) {
+      bar.classList.add(activeClass);
+    }
+  }
+
+  $('strength-label').textContent = label;
+
+  document.querySelectorAll('#password-rules li').forEach((li) => {
+    const ruleName = li.getAttribute('data-rule');
+    li.classList.toggle('met', Boolean(rules[ruleName]));
+  });
+}
+
+function initAuthHandlers() {
+  document.querySelectorAll('[data-auth-mode]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      setAuthMode(tab.getAttribute('data-auth-mode'));
+    });
+  });
+
+  // Show/hide password toggles
+  document.querySelectorAll('.toggle-password').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-target');
+      const input = $(targetId);
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+    });
+  });
+
+  // Live password strength meter
+  $('register-password').addEventListener('input', (e) => {
+    updatePasswordStrengthUI(e.target.value);
+  });
+
+  // Forgot password guidance
+  $('forgot-password-btn').addEventListener('click', () => {
+    showAuthAlert(
+      'info',
+      'For offline/local security, password recovery requires re-registering or verifying your recovery key with your administrator.'
+    );
+  });
+
+  // Login submit
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearAuthAlert();
+    clearFieldErrors();
+
+    const submitBtn = $('login-submit-btn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Verifying...';
+
+    try {
+      const result = await auth.login({
+        email: $('login-email').value,
+        password: $('login-password').value,
+        remember: $('login-remember').checked,
+      });
+
+      if (!result.ok) {
+        if (result.field === 'email') $('login-email-error').textContent = result.error;
+        else if (result.field === 'password') $('login-password-error').textContent = result.error;
+        else showAuthAlert('error', result.error);
+        return;
+      }
+
+      state.activeUser = result.user;
+      updateAuthUI();
+      $('login-form').reset();
+      navigateTo('hub');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Sign In Securely';
+    }
+  });
+
+  // Register submit
+  $('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearAuthAlert();
+    clearFieldErrors();
+
+    const submitBtn = $('register-submit-btn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Creating Account...';
+
+    try {
+      const result = await auth.register({
+        fullName: $('register-name').value,
+        email: $('register-email').value,
+        password: $('register-password').value,
+        confirmPassword: $('register-confirm').value,
+      });
+
+      if (!result.ok) {
+        if (result.field === 'name') $('register-name-error').textContent = result.error;
+        else if (result.field === 'email') $('register-email-error').textContent = result.error;
+        else if (result.field === 'password') $('register-password-error').textContent = result.error;
+        else if (result.field === 'confirm') $('register-confirm-error').textContent = result.error;
+        else showAuthAlert('error', result.error);
+        return;
+      }
+
+      state.activeUser = result.user;
+      updateAuthUI();
+      $('register-form').reset();
+      updatePasswordStrengthUI('');
+      navigateTo('hub');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Create Secure Account';
+    }
+  });
+}
+
+// ---------- Legal Awareness Hub ----------
+function renderCategoryChips() {
+  const container = $('category-chips');
+  container.textContent = '';
+
+  LEGAL_CATEGORIES.forEach((cat) => {
+    const btn = createEl('button', 'chip-btn', cat);
+    btn.type = 'button';
+    if (cat === state.selectedCategory) btn.classList.add('active');
+    btn.addEventListener('click', () => {
+      state.selectedCategory = cat;
+      renderCategoryChips();
+      renderGuides();
+    });
+    container.appendChild(btn);
+  });
+}
+
+function renderGuides() {
+  const grid = $('guides-grid');
+  grid.textContent = '';
+
+  const q = state.searchQuery.trim().toLowerCase();
+  const filtered = LEGAL_GUIDES.filter((g) => {
+    const matchesCat = state.selectedCategory === 'All' || g.category === state.selectedCategory;
+    const matchesSearch =
+      !q ||
+      g.title.toLowerCase().includes(q) ||
+      g.summary.toLowerCase().includes(q) ||
+      g.category.toLowerCase().includes(q);
+    return matchesCat && matchesSearch;
+  });
+
+  if (filtered.length === 0) {
+    const empty = createEl('p', 'section-subtitle', 'No legal guides match your search. Try another keyword.');
+    grid.appendChild(empty);
+    return;
+  }
+
+  const bookmarks = new Set(state.activeUser?.bookmarks || []);
+
+  filtered.forEach((guide) => {
+    const card = createEl('article', 'guide-card');
+
+    const top = createEl('div', 'guide-card-top');
+    top.appendChild(createEl('span', 'guide-category-tag', guide.category));
+    if (bookmarks.has(guide.id)) {
+      top.appendChild(createEl('span', 'verified-pill', 'Saved'));
+    }
+
+    const title = createEl('h3', '', guide.title);
+    const summary = createEl('p', '', guide.summary);
+
+    const actions = createEl('div', 'guide-card-actions');
+    const readBtn = createEl('button', 'btn btn-outline', 'Read Guide');
+    readBtn.type = 'button';
+    readBtn.addEventListener('click', () => openGuideModal(guide.id));
+    actions.appendChild(readBtn);
+
+    card.append(top, title, summary, actions);
+    grid.appendChild(card);
+  });
+}
+
+function openGuideModal(guideId) {
+  const guide = LEGAL_GUIDES.find((g) => g.id === guideId);
+  if (!guide) return;
+
+  state.activeGuideId = guideId;
+  $('modal-category').textContent = guide.category;
+  $('modal-title').textContent = guide.title;
+  $('modal-summary').textContent = guide.summary;
+
+  const rightsList = $('modal-rights');
+  rightsList.textContent = '';
+  guide.rights.forEach((r) => rightsList.appendChild(createEl('li', '', r)));
+
+  const stepsList = $('modal-steps');
+  stepsList.textContent = '';
+  guide.steps.forEach((s) => stepsList.appendChild(createEl('li', '', s)));
+
+  updateModalBookmarkButton();
+  $('guide-modal').classList.remove('hidden');
+}
+
+function updateModalBookmarkButton() {
+  const btn = $('modal-bookmark-btn');
+  if (!state.activeUser) {
+    btn.textContent = 'Sign in to Save';
+    return;
+  }
+  const isSaved = state.activeUser.bookmarks.includes(state.activeGuideId);
+  btn.textContent = isSaved ? 'Remove Bookmark' : 'Save Guide';
+}
+
+function closeGuideModal() {
+  $('guide-modal').classList.add('hidden');
+  state.activeGuideId = null;
+}
+
+// ---------- Account View ----------
+function renderAccount() {
+  const user = state.activeUser;
+  if (!user) return;
+
+  $('account-avatar-lg').textContent = user.fullName.trim().charAt(0).toUpperCase() || 'U';
+  $('account-heading').textContent = user.fullName;
+  $('account-email').textContent = user.email;
+  $('saved-count').textContent = String(user.bookmarks.length);
+
+  const list = $('saved-guides-list');
+  list.textContent = '';
+
+  if (user.bookmarks.length === 0) {
+    list.appendChild(createEl('p', 'section-subtitle', 'You have not bookmarked any legal guides yet.'));
+    return;
+  }
+
+  user.bookmarks.forEach((id) => {
+    const guide = LEGAL_GUIDES.find((g) => g.id === id);
+    if (!guide) return;
+    const item = createEl('div', 'saved-guide-item');
+    item.appendChild(createEl('span', '', guide.title));
+    const openBtn = createEl('button', 'btn btn-outline', 'Open');
+    openBtn.type = 'button';
+    openBtn.addEventListener('click', () => openGuideModal(guide.id));
+    item.appendChild(openBtn);
+    list.appendChild(item);
+  });
+}
+
+// ---------- Initialization ----------
+function init() {
+  initTheme();
+
+  const active = auth.getActiveSession();
+  if (active) {
+    state.activeUser = active.user;
+  }
+  updateAuthUI();
+
+  // Global navigation delegation
+  document.querySelectorAll('[data-nav]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const target = el.getAttribute('data-nav');
+      const authTab = el.getAttribute('data-auth-tab');
+      navigateTo(target, { authTab });
+    });
+  });
+
+  $('user-pill').addEventListener('click', () => navigateTo('account'));
+
+  initAuthHandlers();
+  renderCategoryChips();
+
+  $('hub-search').addEventListener('input', (e) => {
+    state.searchQuery = e.target.value;
+    renderGuides();
+  });
+
+  $('modal-close').addEventListener('click', closeGuideModal);
+  $('modal-done-btn').addEventListener('click', closeGuideModal);
+  $('modal-backdrop').addEventListener('click', closeGuideModal);
+
+  $('modal-bookmark-btn').addEventListener('click', () => {
+    if (!state.activeUser) {
+      closeGuideModal();
+      navigateTo('auth', { authTab: 'login' });
+      return;
+    }
+    state.activeUser.bookmarks = auth.toggleBookmark(state.activeUser.email, state.activeGuideId);
+    updateModalBookmarkButton();
+    renderGuides();
+    if (state.currentView === 'account') renderAccount();
+  });
+
+  $('logout-btn').addEventListener('click', () => {
+    auth.logout();
+    state.activeUser = null;
+    updateAuthUI();
+    navigateTo('welcome');
+  });
+}
+
+init();

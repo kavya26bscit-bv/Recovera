@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  AuthService,
+  createMemoryStorage,
+  evaluatePasswordStrength,
+  hashPassword,
+  validateEmail,
+  verifyPassword,
+} from '../js/crypto-auth.js';
+
+test('validateEmail normalizes and validates email formats', () => {
+  const valid = validateEmail('  Alex.Morgan@Example.COM ');
+  assert.equal(valid.valid, true);
+  assert.equal(valid.email, 'alex.morgan@example.com');
+
+  assert.equal(validateEmail('').valid, false);
+  assert.equal(validateEmail('not-an-email').valid, false);
+  assert.equal(validateEmail('user@domain').valid, false);
+});
+
+test('evaluatePasswordStrength enforces strong password policy', () => {
+  assert.equal(evaluatePasswordStrength('').score, 0);
+  assert.equal(evaluatePasswordStrength('abc').valid, false);
+  assert.equal(evaluatePasswordStrength('Password1').valid, false); // missing special char
+
+  const strong = evaluatePasswordStrength('Recovera#2026');
+  assert.equal(strong.valid, true);
+  assert.equal(strong.score, 4);
+  assert.equal(strong.label, 'Strong');
+});
+
+test('PBKDF2 hashPassword and verifyPassword use unique salts and verify accurately', async () => {
+  const first = await hashPassword('Recovera#2026');
+  const second = await hashPassword('Recovera#2026');
+
+  assert.notEqual(first.salt, second.salt);
+  assert.notEqual(first.hash, second.hash);
+  assert.equal(await verifyPassword('Recovera#2026', first.salt, first.hash), true);
+  assert.equal(await verifyPassword('WrongPass#2026', first.salt, first.hash), false);
+});
+
+test('AuthService registers user, prevents duplicates, and logs in with hashed password', async () => {
+  const auth = new AuthService({
+    persistentStorage: createMemoryStorage(),
+    sessionStorage: createMemoryStorage(),
+  });
+
+  const reg = await auth.register({
+    fullName: 'Alex Morgan',
+    email: 'alex@recovera.org',
+    password: 'Recovera#2026',
+    confirmPassword: 'Recovera#2026',
+  });
+
+  assert.equal(reg.ok, true);
+  assert.equal(reg.user.email, 'alex@recovera.org');
+  assert.equal('passwordHash' in reg.user, false);
+
+  const dup = await auth.register({
+    fullName: 'Alex Morgan',
+    email: 'ALEX@recovera.org',
+    password: 'Recovera#2026',
+    confirmPassword: 'Recovera#2026',
+  });
+  assert.equal(dup.ok, false);
+  assert.equal(dup.field, 'email');
+
+  auth.logout();
+  assert.equal(auth.getActiveSession(), null);
+
+  const badLogin = await auth.login({
+    email: 'alex@recovera.org',
+    password: 'WrongPassword!1',
+  });
+  assert.equal(badLogin.ok, false);
+
+  const goodLogin = await auth.login({
+    email: 'alex@recovera.org',
+    password: 'Recovera#2026',
+    remember: false,
+  });
+  assert.equal(goodLogin.ok, true);
+  assert.equal(auth.getActiveSession().user.email, 'alex@recovera.org');
+});
+
+test('AuthService locks out account after 5 consecutive failed attempts', async () => {
+  const auth = new AuthService({
+    persistentStorage: createMemoryStorage(),
+    sessionStorage: createMemoryStorage(),
+  });
+
+  await auth.register({
+    fullName: 'Samira Patel',
+    email: 'samira@recovera.org',
+    password: 'Recovera#2026',
+    confirmPassword: 'Recovera#2026',
+  });
+  auth.logout();
+
+  const baseTime = 1_000_000;
+  for (let i = 0; i < 4; i++) {
+    const res = await auth.login({
+      email: 'samira@recovera.org',
+      password: 'BadPassword!1',
+      now: baseTime + i * 1000,
+    });
+    assert.equal(res.ok, false);
+    assert.notEqual(res.locked, true);
+  }
+
+  const fifth = await auth.login({
+    email: 'samira@recovera.org',
+    password: 'BadPassword!1',
+    now: baseTime + 4000,
+  });
+  assert.equal(fifth.ok, false);
+  assert.equal(fifth.locked, true);
+
+  // Even correct password is blocked during lockout window
+  const duringLock = await auth.login({
+    email: 'samira@recovera.org',
+    password: 'Recovera#2026',
+    now: baseTime + 10_000,
+  });
+  assert.equal(duringLock.ok, false);
+  assert.equal(duringLock.locked, true);
+
+  // Succeeds after 30s lockout expires
+  const afterLock = await auth.login({
+    email: 'samira@recovera.org',
+    password: 'Recovera#2026',
+    now: baseTime + 35_000,
+  });
+  assert.equal(afterLock.ok, true);
+});
