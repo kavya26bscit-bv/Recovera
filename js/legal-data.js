@@ -425,4 +425,118 @@ export function evaluateRecoveryAssessment(answers = {}) {
   };
 }
 
+/**
+ * Evaluates both structured assessment responses and checklist item responses
+ * to identify missing recovery actions, unverified items, and overall readiness.
+ */
+export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswers = {} } = {}) {
+  const missingActions = [];
+  const needsVerification = [];
+
+  // 1. Check structured assessment responses
+  if (assessment['q-access'] === 'no') {
+    missingActions.push({
+      id: 'q-access',
+      source: 'Assessment',
+      category: 'Email',
+      priority: 'Critical',
+      action: RECOVERY_ASSESSMENT_QUESTIONS[0].riskRecommendation,
+    });
+  } else if (assessment['q-access'] === 'unsure') {
+    needsVerification.push({
+      id: 'q-access',
+      source: 'Assessment',
+      category: 'Email',
+      priority: 'Verify',
+      action: RECOVERY_ASSESSMENT_QUESTIONS[0].riskRecommendation,
+    });
+  }
+
+  if (assessment['q-financial'] === 'yes') {
+    missingActions.push({
+      id: 'q-financial',
+      source: 'Assessment',
+      category: 'Banking',
+      priority: 'High',
+      action: RECOVERY_ASSESSMENT_QUESTIONS[1].riskRecommendation,
+    });
+  } else if (assessment['q-financial'] === 'unsure') {
+    needsVerification.push({
+      id: 'q-financial',
+      source: 'Assessment',
+      category: 'Banking',
+      priority: 'Verify',
+      action: RECOVERY_ASSESSMENT_QUESTIONS[1].riskRecommendation,
+    });
+  }
+
+  ['q-2fa', 'q-sessions', 'q-evidence'].forEach((qId) => {
+    const q = RECOVERY_ASSESSMENT_QUESTIONS.find((item) => item.id === qId);
+    if (!q) return;
+    if (assessment[qId] === 'no') {
+      missingActions.push({
+        id: q.id,
+        source: 'Assessment',
+        category: qId === 'q-sessions' ? 'Social Media' : qId === 'q-evidence' ? 'Other Digital Accounts' : 'Email',
+        priority: 'High',
+        action: q.riskRecommendation,
+      });
+    } else if (assessment[qId] === 'unsure') {
+      needsVerification.push({
+        id: q.id,
+        source: 'Assessment',
+        category: qId === 'q-sessions' ? 'Social Media' : qId === 'q-evidence' ? 'Other Digital Accounts' : 'Email',
+        priority: 'Verify',
+        action: q.riskRecommendation,
+      });
+    }
+  });
+
+  // 2. Check per-account checklist responses ('no' = missing action, 'unsure' = needs verification)
+  RECOVERY_CHECKLIST_ITEMS.forEach((item) => {
+    const ans = checklistAnswers[item.id];
+    if (ans === 'no') {
+      missingActions.push({
+        id: item.id,
+        source: 'Checklist',
+        category: item.phase,
+        priority: 'Action Needed',
+        action: `${item.title} — ${item.detail}`,
+      });
+    } else if (ans === 'unsure') {
+      needsVerification.push({
+        id: item.id,
+        source: 'Checklist',
+        category: item.phase,
+        priority: 'Verify',
+        action: `Verify: ${item.title} — ${item.detail}`,
+      });
+    }
+  });
+
+  const yesChecklistCount = RECOVERY_CHECKLIST_ITEMS.filter(
+    (item) => checklistAnswers[item.id] === 'yes'
+  ).length;
+  const totalChecklist = RECOVERY_CHECKLIST_ITEMS.length;
+  const readinessScore = totalChecklist > 0 ? Math.round((yesChecklistCount / totalChecklist) * 100) : 0;
+
+  let status = 'Needs Review';
+  if (missingActions.length > 0) {
+    status = 'Action Required';
+  } else if (needsVerification.length > 0) {
+    status = 'Verification Needed';
+  } else if (readinessScore === 100) {
+    status = 'Strong Readiness';
+  }
+
+  return {
+    status,
+    readinessScore,
+    missingCount: missingActions.length,
+    verifyCount: needsVerification.length,
+    missingActions,
+    needsVerification,
+  };
+}
+
 
