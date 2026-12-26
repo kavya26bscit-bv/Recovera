@@ -14,6 +14,7 @@ import {
   LEGAL_GUIDES,
   RECOVERY_ASSESSMENT_QUESTIONS,
   RECOVERY_CHECKLIST_ITEMS,
+  RECOVERY_FAQS,
   analyzeMissingRecoveryActions,
   evaluateRecoveryAssessment,
   generateFollowUpChecklist,
@@ -398,6 +399,21 @@ function renderReportingChannels() {
     card.appendChild(link);
 
     grid.appendChild(card);
+  });
+}
+
+function renderFaqs() {
+  const list = $('faq-list');
+  if (!list) return;
+  list.textContent = '';
+
+  RECOVERY_FAQS.forEach((faq, index) => {
+    const details = createEl('details', 'faq-item');
+    if (index === 0) details.open = true;
+    const summary = createEl('summary', 'faq-question', faq.question);
+    const answer = createEl('p', 'faq-answer', faq.answer);
+    details.append(summary, answer);
+    list.appendChild(details);
   });
 }
 
@@ -1056,6 +1072,7 @@ function init() {
   renderCyberEducation();
   renderSafetyTips();
   renderReportingChannels();
+  renderFaqs();
 
   $('hub-search').addEventListener('input', (e) => {
     state.searchQuery = e.target.value;

@@ -726,4 +726,43 @@ export const CYBERCRIME_REPORTING_CHANNELS = [
   },
 ];
 
+export const RECOVERY_FAQS = [
+  {
+    id: 'faq-first-step',
+    question: 'What is the very first thing I should do if my digital account is hacked?',
+    answer:
+      'Change your password immediately from a clean, trusted device, enable app-based two-factor authentication (2FA), and sign out all active sessions and unknown third-party apps. If you are locked out, use the platform’s official account recovery form right away.',
+  },
+  {
+    id: 'faq-bank-fraud',
+    question: 'How quickly should I report an unauthorized bank or card transaction?',
+    answer:
+      'Report it immediately — ideally within minutes. Prompt reporting lets your bank freeze the card or account, improves the chance of stopping or reversing the transfer, and protects you under limited-liability banking rules.',
+  },
+  {
+    id: 'faq-evidence',
+    question: 'What proof should I save before deleting suspicious messages or emails?',
+    answer:
+      'Save dated screenshots of suspicious emails, texts, phishing links, login-location alerts, chat messages, and transaction reference IDs. Do not delete the original messages until your bank or cybercrime complaint is resolved.',
+  },
+  {
+    id: 'faq-sms-vs-app',
+    question: 'Why is an authenticator app safer than SMS-based OTP codes?',
+    answer:
+      'Scammers can sometimes intercept SMS codes through SIM-swapping or call-forwarding tricks. An authenticator app generates one-time codes directly on your device without relying on the mobile network.',
+  },
+  {
+    id: 'faq-sim-swap',
+    question: 'What if I suddenly lose mobile network signal during a suspected takeover?',
+    answer:
+      'A sudden loss of signal can indicate a SIM-swap attack. Contact your telecom provider immediately from another phone to lock your number, and alert your bank and email provider right away.',
+  },
+  {
+    id: 'faq-backup-codes',
+    question: 'Where should I store my account backup recovery codes?',
+    answer:
+      'Store single-use backup codes offline — such as printed in a locked folder at home or inside an encrypted password manager. Never save them in plain screenshots synced to the same email account they protect.',
+  },
+];
+
 
