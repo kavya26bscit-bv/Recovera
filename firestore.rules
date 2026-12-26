@@ -1,0 +1,23 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only the signed-in owner can read or write their own profile,
+    // assessment results, checklist answers, and follow-up state.
+    match /users/{userId} {
+      allow read, create, update, delete: if request.auth != null
+                                          && request.auth.uid == userId;
+
+      // Saved personal recovery checklists subcollection
+      match /savedChecklists/{checklistId} {
+        allow read, create, update, delete: if request.auth != null
+                                            && request.auth.uid == userId;
+      }
+    }
+
+    // Deny all other access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

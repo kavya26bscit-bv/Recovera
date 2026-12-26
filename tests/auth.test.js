@@ -20,6 +20,7 @@ import {
   searchAllGuidance,
 } from '../js/legal-data.js';
 import { ChecklistDatabase } from '../db/checklist-store.js';
+import { isFirebaseConfigured } from '../js/firebase-config.js';
 
 test('validateEmail normalizes and validates email formats', () => {
   const valid = validateEmail('  Alex.Morgan@Example.COM ');
@@ -447,4 +448,26 @@ test('computeProgressSummary calculates completed and remaining recovery actions
 
   assert.equal(summary.completedFollowUpCount, 1);
   assert.equal(summary.pendingFollowUpCount, 3); // q-financial, rec-freeze-bank, rec-revoke-sessions
+});
+
+test('isFirebaseConfigured detects placeholder vs real Firebase configs', () => {
+  assert.equal(isFirebaseConfigured(), false);
+  assert.equal(
+    isFirebaseConfigured({
+      apiKey: 'AIzaSyTestKey123',
+      authDomain: 'recovera-demo.firebaseapp.com',
+      projectId: 'recovera-demo',
+      appId: '1:123456:web:abcdef',
+    }),
+    true
+  );
+  assert.equal(
+    isFirebaseConfigured({
+      apiKey: 'YOUR_FIREBASE_API_KEY',
+      authDomain: 'recovera-demo.firebaseapp.com',
+      projectId: 'recovera-demo',
+      appId: '1:123456:web:abcdef',
+    }),
+    false
+  );
 });

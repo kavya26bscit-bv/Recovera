@@ -4,6 +4,14 @@
  * to localStorage if the backend server is unavailable (offline mode).
  */
 
+import { isFirebaseConfigured } from './firebase-config.js';
+import {
+  firebaseDeleteChecklist,
+  firebaseListChecklists,
+  firebaseSaveChecklist,
+  firebaseUpdateChecklist,
+} from './firebase-service.js';
+
 const LOCAL_FALLBACK_KEY = 'recovera_saved_checklists_v1';
 
 function readLocal() {
@@ -20,7 +28,15 @@ function writeLocal(list) {
   window.localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(list));
 }
 
-export async function listSavedChecklists(email) {
+export async function listSavedChecklists(email, uid = '') {
+  if (isFirebaseConfigured() && uid) {
+    try {
+      const checklists = await firebaseListChecklists(uid);
+      return { source: 'firebase', checklists };
+    } catch {
+      // Fall through to server API / local backup
+    }
+  }
   const normalized = String(email || '').trim().toLowerCase();
   try {
     const res = await fetch(`/api/checklists?email=${encodeURIComponent(normalized)}`);
@@ -36,6 +52,14 @@ export async function listSavedChecklists(email) {
 }
 
 export async function savePersonalChecklist(payload) {
+  if (isFirebaseConfigured() && payload.uid) {
+    try {
+      const checklist = await firebaseSaveChecklist(payload.uid, payload);
+      return { source: 'firebase', checklist };
+    } catch {
+      // Fall through to server API / local backup
+    }
+  }
   try {
     const res = await fetch('/api/checklists', {
       method: 'POST',
@@ -69,6 +93,14 @@ export async function savePersonalChecklist(payload) {
 }
 
 export async function updateSavedChecklist(id, payload) {
+  if (isFirebaseConfigured() && payload.uid) {
+    try {
+      const checklist = await firebaseUpdateChecklist(payload.uid, id, payload);
+      return { source: 'firebase', checklist };
+    } catch {
+      // Fall through to server API / local backup
+    }
+  }
   const normalized = String(payload.email || '').trim().toLowerCase();
   try {
     const res = await fetch(
@@ -112,7 +144,15 @@ export async function updateSavedChecklist(id, payload) {
   }
 }
 
-export async function deleteSavedChecklist(id, email) {
+export async function deleteSavedChecklist(id, email, uid = '') {
+  if (isFirebaseConfigured() && uid) {
+    try {
+      await firebaseDeleteChecklist(uid, id);
+      return { source: 'firebase', ok: true };
+    } catch {
+      // Fall through to server API / local backup
+    }
+  }
   const normalized = String(email || '').trim().toLowerCase();
   try {
     const res = await fetch(

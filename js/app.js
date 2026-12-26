@@ -12,15 +12,29 @@ import {
   apiRegister,
   apiUpdateState,
 } from './api-client.js';
+import { isFirebaseConfigured } from './firebase-config.js';
+import {
+  firebaseGetCurrentUser,
+  firebaseLogin,
+  firebaseLogout,
+  firebaseRegister,
+  firebaseSyncUserState,
+} from './firebase-service.js';
 
 function syncUserStateToBackend() {
   if (!state.activeUser) return;
-  apiUpdateState({
+  const patch = {
     bookmarks: state.activeUser.bookmarks || [],
     checklistAnswers: state.activeUser.checklistAnswers || {},
+    checklist: state.activeUser.checklist || [],
     assessment: state.activeUser.assessment || {},
     completedFollowUps: state.activeUser.completedFollowUps || [],
-  }).catch(() => {
+  };
+  if (isFirebaseConfigured() && state.activeUser.uid) {
+    firebaseSyncUserState(state.activeUser.uid, patch).catch(() => {});
+    return;
+  }
+  apiUpdateState(patch).catch(() => {
     // Offline fallback stays safely in localStorage
   });
 }
@@ -250,10 +264,14 @@ function initAuthHandlers() {
         remember: $('login-remember').checked,
       };
       let result;
-      try {
-        result = await apiLogin(creds);
-      } catch {
-        result = await auth.login(creds);
+      if (isFirebaseConfigured()) {
+        result = await firebaseLogin(creds);
+      } else {
+        try {
+          result = await apiLogin(creds);
+        } catch {
+          result = await auth.login(creds);
+        }
       }
 
       if (!result.ok) {
@@ -291,10 +309,14 @@ function initAuthHandlers() {
         confirmPassword: $('register-confirm').value,
       };
       let result;
-      try {
-        result = await apiRegister(payload);
-      } catch {
-        result = await auth.register(payload);
+      if (isFirebaseConfigured()) {
+        result = await firebaseRegister(payload);
+      } else {
+        try {
+          result = await apiRegister(payload);
+        } catch {
+          result = await auth.register(payload);
+        }
       }
 
       if (!result.ok) {
@@ -1024,9 +1046,14 @@ async function renderSavedChecklists(user) {
   const sourcePill = $('db-source-pill');
   if (!list || !user) return;
 
-  const { source, checklists } = await listSavedChecklists(user.email);
+  const { source, checklists } = await listSavedChecklists(user.email, user.uid || '');
   if (sourcePill) {
-    sourcePill.textContent = source === 'database' ? 'Server Database' : 'Local Backup';
+    sourcePill.textContent =
+      source === 'firebase'
+        ? 'Firebase Firestore'
+        : source === 'database'
+          ? 'Server Database'
+          : 'Local Backup';
   }
 
   list.textContent = '';
@@ -1083,6 +1110,7 @@ async function renderSavedChecklists(user) {
         saveBtn.textContent = 'Saving...';
         try {
           const payload = {
+            uid: state.activeUser.uid || '',
             email: state.activeUser.email,
             title: titleInput.value,
             notes: notesInput.value,
@@ -1105,9 +1133,11 @@ async function renderSavedChecklists(user) {
           state.editingChecklistId = null;
           showSaveChecklistAlert(
             'success',
-            res.source === 'database'
-              ? `Updated "${res.checklist.title}" in the database.`
-              : `Updated "${res.checklist.title}" in local backup.`
+            res.source === 'firebase'
+              ? `Updated "${res.checklist.title}" in Firebase Firestore.`
+              : res.source === 'database'
+                ? `Updated "${res.checklist.title}" in the database.`
+                : `Updated "${res.checklist.title}" in local backup.`
           );
           await renderSavedChecklists(state.activeUser);
         } catch (err) {
@@ -1186,7 +1216,7 @@ async function renderSavedChecklists(user) {
     const delBtn = createEl('button', 'btn btn-ghost followup-action-btn', 'Delete');
     delBtn.type = 'button';
     delBtn.addEventListener('click', async () => {
-      await deleteSavedChecklist(entry.id, state.activeUser.email);
+      await deleteSavedChecklist(entry.id, state.activeUser.email, state.activeUser.uid || '');
       renderSavedChecklists(state.activeUser);
       showSaveChecklistAlert('info', `Deleted "${entry.title}".`);
     });
@@ -1216,6 +1246,7 @@ function initSaveChecklistForm() {
       });
 
       const res = await savePersonalChecklist({
+        uid: state.activeUser.uid || '',
         email: state.activeUser.email,
         title: $('checklist-save-title').value,
         notes: $('checklist-save-notes').value,
@@ -1231,9 +1262,11 @@ function initSaveChecklistForm() {
       form.reset();
       showSaveChecklistAlert(
         'success',
-        res.source === 'database'
-          ? `Saved "${res.checklist.title}" to the database.`
-          : `Server offline — saved "${res.checklist.title}" to local backup.`
+        res.source === 'firebase'
+          ? `Saved "${res.checklist.title}" to Firebase Firestore.`
+          : res.source === 'database'
+            ? `Saved "${res.checklist.title}" to the database.`
+            : `Server offline — saved "${res.checklist.title}" to local backup.`
       );
       await renderSavedChecklists(state.activeUser);
     } catch (err) {
@@ -1250,12 +1283,17 @@ async function init() {
   initTheme();
 
   try {
-    const me = await apiGetMe();
-    if (me && me.ok && me.user) {
-      state.activeUser = me.user;
-    } else if (!me.unauthorized) {
-      const active = auth.getActiveSession();
-      if (active) state.activeUser = active.user;
+    if (isFirebaseConfigured()) {
+      const fbUser = await firebaseGetCurrentUser();
+      if (fbUser) state.activeUser = fbUser;
+    } else {
+      const me = await apiGetMe();
+      if (me && me.ok && me.user) {
+        state.activeUser = me.user;
+      } else if (!me.unauthorized) {
+        const active = auth.getActiveSession();
+        if (active) state.activeUser = active.user;
+      }
     }
   } catch {
     const active = auth.getActiveSession();
@@ -1336,6 +1374,7 @@ function applyHubSearch() {
   });
 
   $('logout-btn').addEventListener('click', async () => {
+    await firebaseLogout().catch(() => {});
     await apiLogout();
     auth.logout();
     state.activeUser = null;
