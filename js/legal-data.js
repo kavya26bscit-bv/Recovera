@@ -520,6 +520,11 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
   const totalChecklist = RECOVERY_CHECKLIST_ITEMS.length;
   const readinessScore = totalChecklist > 0 ? Math.round((yesChecklistCount / totalChecklist) * 100) : 0;
 
+  let scoreTier = 'Low Readiness';
+  if (readinessScore >= 85) scoreTier = 'Strong Readiness';
+  else if (readinessScore >= 60) scoreTier = 'Good Readiness';
+  else if (readinessScore >= 30) scoreTier = 'Fair Readiness';
+
   let status = 'Needs Review';
   if (missingActions.length > 0) {
     status = 'Action Required';
@@ -532,6 +537,9 @@ export function analyzeMissingRecoveryActions({ assessment = {}, checklistAnswer
   return {
     status,
     readinessScore,
+    scoreTier,
+    completedChecklistCount: yesChecklistCount,
+    totalChecklistCount: totalChecklist,
     missingCount: missingActions.length,
     verifyCount: needsVerification.length,
     missingActions,

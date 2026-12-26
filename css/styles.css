@@ -1582,6 +1582,28 @@ input {
   color: var(--text-primary);
 }
 
+.score-banner {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.score-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+
+.score-banner-title {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 /* ---------- Modal ---------- */
 .modal {
   position: fixed;
@@ -1735,7 +1757,7 @@ input {
   }
 
   .dashboard-stats-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -1765,5 +1787,9 @@ input {
   .dashboard-grid {
     grid-template-columns: 1fr 1.15fr;
     align-items: start;
+  }
+
+  .dashboard-stats-grid {
+    grid-template-columns: repeat(4, 1fr);
   }
 }

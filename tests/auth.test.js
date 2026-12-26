@@ -276,6 +276,8 @@ test('analyzeMissingRecoveryActions identifies missing and unverified actions ac
 
   assert.equal(readyReport.status, 'Strong Readiness');
   assert.equal(readyReport.readinessScore, 100);
+  assert.equal(readyReport.scoreTier, 'Strong Readiness');
+  assert.equal(readyReport.completedChecklistCount, RECOVERY_CHECKLIST_ITEMS.length);
   assert.equal(readyReport.missingCount, 0);
   assert.equal(readyReport.verifyCount, 0);
 });

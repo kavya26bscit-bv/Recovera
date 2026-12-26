@@ -619,9 +619,14 @@ function renderMissingActionsReport(user) {
     checklistAnswers: user.checklistAnswers || {},
   });
 
+  $('recovery-score-value').textContent = `${report.readinessScore} / 100`;
+  $('recovery-score-tier').textContent = report.scoreTier;
+  $('missing-report-score').textContent = `${report.readinessScore} / 100`;
+  $('missing-report-score-bar').style.width = `${report.readinessScore}%`;
+
   $('missing-report-status').textContent = report.status;
   $('missing-actions-summary').textContent =
-    `${report.missingCount} missing action(s), ${report.verifyCount} item(s) needing verification — Checklist readiness: ${report.readinessScore}%.`;
+    `${report.completedChecklistCount} of ${report.totalChecklistCount} checklist items completed · ${report.missingCount} missing action(s), ${report.verifyCount} item(s) needing verification.`;
 
   const list = $('missing-actions-list');
   list.textContent = '';

@@ -476,9 +476,14 @@
           <!-- Stats Row -->
           <div class="dashboard-stats-grid">
             <div class="dashboard-stat-card">
+              <span class="account-stat-lbl">Recovery Assessment Score</span>
+              <span class="account-stat-num" id="recovery-score-value">0 / 100</span>
+              <span class="stat-sub" id="recovery-score-tier">Low Readiness</span>
+            </div>
+            <div class="dashboard-stat-card">
               <span class="account-stat-lbl">Checklist Progress</span>
               <span class="account-stat-num" id="checklist-percent">0%</span>
-              <span class="stat-sub" id="checklist-fraction">0 of 8 completed</span>
+              <span class="stat-sub" id="checklist-fraction">0 of 11 completed</span>
             </div>
             <div class="dashboard-stat-card">
               <span class="account-stat-lbl">Saved Legal Guides</span>
@@ -564,6 +569,15 @@
               <div class="panel-head">
                 <h3>Missing Recovery Actions Report</h3>
                 <span class="info-pill" id="missing-report-status">Needs Review</span>
+              </div>
+              <div class="score-banner">
+                <div class="score-banner-head">
+                  <span class="score-banner-title">Recovery Assessment Score</span>
+                  <strong id="missing-report-score">0 / 100</strong>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="missing-report-score-bar" style="width: 0%;"></div>
+                </div>
               </div>
               <div id="missing-actions-summary" class="stat-sub"></div>
               <div id="missing-actions-list" class="missing-actions-list"></div>
