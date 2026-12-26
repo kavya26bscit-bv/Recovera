@@ -8,6 +8,7 @@ import {
   validateEmail,
   verifyPassword,
 } from '../js/crypto-auth.js';
+import { evaluateRecoveryAssessment } from '../js/legal-data.js';
 
 test('validateEmail normalizes and validates email formats', () => {
   const valid = validateEmail('  Alex.Morgan@Example.COM ');
@@ -161,4 +162,40 @@ test('AuthService persists digital recovery checklist progress per user', async 
   // Toggle off
   const afterRemove = auth.toggleChecklistItem('jordan@recovera.org', 'rec-email-2fa');
   assert.deepEqual(afterRemove, ['rec-backup-codes']);
+});
+
+test('AuthService and evaluateRecoveryAssessment persist and score structured assessment answers', async () => {
+  const auth = new AuthService({
+    persistentStorage: createMemoryStorage(),
+    sessionStorage: createMemoryStorage(),
+  });
+
+  await auth.register({
+    fullName: 'Taylor Kim',
+    email: 'taylor@recovera.org',
+    password: 'Recovera#2026',
+    confirmPassword: 'Recovera#2026',
+  });
+
+  auth.saveAssessmentAnswer('taylor@recovera.org', 'q-access', 'no');
+  auth.saveAssessmentAnswer('taylor@recovera.org', 'q-financial', 'yes');
+  auth.saveAssessmentAnswer('taylor@recovera.org', 'q-2fa', 'no');
+  auth.saveAssessmentAnswer('taylor@recovera.org', 'q-sessions', 'no');
+  const saved = auth.saveAssessmentAnswer('taylor@recovera.org', 'q-evidence', 'no');
+
+  assert.equal(auth.getActiveSession().user.assessment['q-access'], 'no');
+  const highRisk = evaluateRecoveryAssessment(saved);
+  assert.equal(highRisk.answeredCount, 5);
+  assert.equal(highRisk.level, 'High Priority Action');
+  assert.equal(highRisk.recommendations.length, 5);
+
+  const safe = evaluateRecoveryAssessment({
+    'q-access': 'yes',
+    'q-financial': 'no',
+    'q-2fa': 'yes',
+    'q-sessions': 'yes',
+    'q-evidence': 'yes',
+  });
+  assert.equal(safe.level, 'Well Protected');
+  assert.equal(safe.recommendations.length, 0);
 });

@@ -1,10 +1,13 @@
 import { AuthService, evaluatePasswordStrength } from './crypto-auth.js';
 import {
+  CHECKLIST_CATEGORIES,
   CYBER_EDUCATION_TOPICS,
   DIGITAL_RECOVERY_LAWS,
   LEGAL_CATEGORIES,
   LEGAL_GUIDES,
+  RECOVERY_ASSESSMENT_QUESTIONS,
   RECOVERY_CHECKLIST_ITEMS,
+  evaluateRecoveryAssessment,
 } from './legal-data.js';
 
 const auth = new AuthService({
@@ -16,6 +19,7 @@ const state = {
   currentView: 'welcome',
   authMode: 'login',
   selectedCategory: 'All',
+  selectedChecklistCategory: 'all',
   searchQuery: '',
   activeUser: null,
   activeGuideId: null,
@@ -438,6 +442,7 @@ function renderDashboard() {
   }
 
   renderChecklist(user);
+  renderAssessment(user);
 
   const list = $('saved-guides-list');
   list.textContent = '';
@@ -471,10 +476,35 @@ function renderChecklist(user) {
   $('checklist-progress-bar').style.width = `${percent}%`;
   $('checklist-status-pill').textContent = percent === 100 ? 'Ready' : 'In Progress';
 
+  const chipsContainer = $('checklist-category-chips');
+  if (chipsContainer) {
+    chipsContainer.textContent = '';
+    CHECKLIST_CATEGORIES.forEach((cat) => {
+      const catItems =
+        cat.id === 'all'
+          ? RECOVERY_CHECKLIST_ITEMS
+          : RECOVERY_CHECKLIST_ITEMS.filter((i) => i.category === cat.id);
+      const catDone = catItems.filter((i) => completedSet.has(i.id)).length;
+      const btn = createEl('button', 'chip-btn', `${cat.label} (${catDone}/${catItems.length})`);
+      btn.type = 'button';
+      if (state.selectedChecklistCategory === cat.id) btn.classList.add('active');
+      btn.addEventListener('click', () => {
+        state.selectedChecklistCategory = cat.id;
+        renderChecklist(state.activeUser);
+      });
+      chipsContainer.appendChild(btn);
+    });
+  }
+
   const container = $('recovery-checklist');
   container.textContent = '';
 
-  RECOVERY_CHECKLIST_ITEMS.forEach((item) => {
+  const visibleItems =
+    state.selectedChecklistCategory === 'all'
+      ? RECOVERY_CHECKLIST_ITEMS
+      : RECOVERY_CHECKLIST_ITEMS.filter((item) => item.category === state.selectedChecklistCategory);
+
+  visibleItems.forEach((item) => {
     const isDone = completedSet.has(item.id);
     const label = createEl('label', `checklist-item${isDone ? ' completed' : ''}`);
 
@@ -494,6 +524,71 @@ function renderChecklist(user) {
     label.append(checkbox, content);
     container.appendChild(label);
   });
+}
+
+function renderAssessment(user) {
+  const answers = user.assessment || {};
+  const result = evaluateRecoveryAssessment(answers);
+
+  const pill = $('assessment-level-pill');
+  pill.textContent =
+    result.answeredCount < result.totalCount
+      ? `${result.answeredCount} / ${result.totalCount} Answered`
+      : result.level;
+
+  const list = $('assessment-questions');
+  list.textContent = '';
+
+  RECOVERY_ASSESSMENT_QUESTIONS.forEach((q) => {
+    const card = createEl('div', 'assessment-card');
+    card.appendChild(createEl('div', 'assessment-prompt', q.prompt));
+
+    const optsWrap = createEl('div', 'assessment-options');
+    q.options.forEach((opt) => {
+      const btn = createEl('button', 'assessment-opt-btn', opt.label);
+      btn.type = 'button';
+      if (answers[q.id] === opt.value) {
+        btn.classList.add('selected');
+      }
+      btn.addEventListener('click', () => {
+        state.activeUser.assessment = auth.saveAssessmentAnswer(state.activeUser.email, q.id, opt.value);
+        renderAssessment(state.activeUser);
+      });
+      optsWrap.appendChild(btn);
+    });
+
+    card.appendChild(optsWrap);
+    list.appendChild(card);
+  });
+
+  const recsBox = $('assessment-recommendations');
+  recsBox.textContent = '';
+
+  if (result.answeredCount === 0) {
+    recsBox.classList.add('hidden');
+    return;
+  }
+
+  recsBox.classList.remove('hidden');
+  if (result.recommendations.length === 0 && result.answeredCount === result.totalCount) {
+    recsBox.classList.add('safe');
+    recsBox.appendChild(createEl('h3', '', 'Assessment Result: Well Protected'));
+    recsBox.appendChild(
+      createEl('p', '', 'Your recovery email, 2FA, session hygiene, and evidence readiness look solid.')
+    );
+    return;
+  }
+
+  recsBox.classList.remove('safe');
+  recsBox.appendChild(createEl('h3', '', 'Recommended Priority Actions'));
+  if (result.recommendations.length === 0) {
+    recsBox.appendChild(createEl('p', '', 'Answer the remaining questions to complete your assessment.'));
+    return;
+  }
+
+  const ul = createEl('ul');
+  result.recommendations.forEach((rec) => ul.appendChild(createEl('li', '', rec)));
+  recsBox.appendChild(ul);
 }
 
 // ---------- Initialization ----------
