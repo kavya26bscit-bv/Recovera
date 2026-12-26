@@ -815,4 +815,61 @@ export function searchAllGuidance(query = '') {
   };
 }
 
+/**
+ * Computes completed vs remaining recovery actions overall, by account category,
+ * and across the prioritized follow-up plan.
+ */
+export function computeProgressSummary({
+  checklistAnswers = {},
+  assessment = {},
+  completedFollowUps = [],
+} = {}) {
+  const totalChecklist = RECOVERY_CHECKLIST_ITEMS.length;
+  const completedChecklist = RECOVERY_CHECKLIST_ITEMS.filter(
+    (item) => checklistAnswers[item.id] === 'yes'
+  ).length;
+  const remainingChecklist = totalChecklist - completedChecklist;
+  const needsActionChecklist = RECOVERY_CHECKLIST_ITEMS.filter(
+    (item) => checklistAnswers[item.id] === 'no'
+  ).length;
+  const verifyChecklist = RECOVERY_CHECKLIST_ITEMS.filter(
+    (item) => checklistAnswers[item.id] === 'unsure'
+  ).length;
+  const unansweredChecklist = totalChecklist - completedChecklist - needsActionChecklist - verifyChecklist;
+  const checklistPercent = totalChecklist > 0 ? Math.round((completedChecklist / totalChecklist) * 100) : 0;
+
+  const categories = CHECKLIST_CATEGORIES.filter((c) => c.id !== 'all').map((cat) => {
+    const items = RECOVERY_CHECKLIST_ITEMS.filter((i) => i.category === cat.id);
+    const completed = items.filter((i) => checklistAnswers[i.id] === 'yes').length;
+    const total = items.length;
+    return {
+      id: cat.id,
+      label: cat.label,
+      completed,
+      remaining: total - completed,
+      total,
+      percent: total > 0 ? Math.round((completed / total) * 100) : 0,
+    };
+  });
+
+  const plan = generateFollowUpChecklist({ assessment, checklistAnswers });
+  const doneSet = new Set(completedFollowUps);
+  const completedFollowUpCount = plan.items.filter((i) => doneSet.has(i.id)).length;
+  const pendingFollowUpCount = plan.items.length - completedFollowUpCount;
+
+  return {
+    totalChecklist,
+    completedChecklist,
+    remainingChecklist,
+    needsActionChecklist,
+    verifyChecklist,
+    unansweredChecklist,
+    checklistPercent,
+    categories,
+    totalFollowUps: plan.items.length,
+    completedFollowUpCount,
+    pendingFollowUpCount,
+  };
+}
+
 

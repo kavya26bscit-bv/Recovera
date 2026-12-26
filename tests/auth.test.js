@@ -14,6 +14,7 @@ import {
 import {
   RECOVERY_CHECKLIST_ITEMS,
   analyzeMissingRecoveryActions,
+  computeProgressSummary,
   evaluateRecoveryAssessment,
   generateFollowUpChecklist,
   searchAllGuidance,
@@ -400,4 +401,35 @@ test('searchAllGuidance finds matching entries across all legal and recovery sec
   assert.ok(all.safetyTips.length >= 6);
   assert.ok(all.reporting.length >= 6);
   assert.ok(all.faqs.length >= 6);
+});
+
+test('computeProgressSummary calculates completed and remaining recovery actions per category', () => {
+  const summary = computeProgressSummary({
+    checklistAnswers: {
+      'rec-email-2fa': 'yes',
+      'rec-backup-codes': 'yes',
+      'rec-freeze-bank': 'no',
+      'rec-revoke-sessions': 'unsure',
+    },
+    assessment: {
+      'q-access': 'no',
+      'q-financial': 'yes',
+    },
+    completedFollowUps: ['q-access'],
+  });
+
+  assert.equal(summary.totalChecklist, 11);
+  assert.equal(summary.completedChecklist, 2);
+  assert.equal(summary.remainingChecklist, 9);
+  assert.equal(summary.needsActionChecklist, 1);
+  assert.equal(summary.verifyChecklist, 1);
+  assert.equal(summary.checklistPercent, 18);
+
+  const emailCat = summary.categories.find((c) => c.id === 'email');
+  assert.equal(emailCat.completed, 2);
+  assert.equal(emailCat.remaining, 1);
+  assert.equal(emailCat.percent, 67);
+
+  assert.equal(summary.completedFollowUpCount, 1);
+  assert.equal(summary.pendingFollowUpCount, 3); // q-financial, rec-freeze-bank, rec-revoke-sessions
 });

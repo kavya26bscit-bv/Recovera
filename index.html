@@ -539,6 +539,46 @@
           </div>
 
           <!-- Main Dashboard Grid -->
+          <!-- Progress Tracking Dashboard -->
+          <div class="dashboard-panel" id="progress-tracking-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Recovery Progress Tracker</h2>
+                <p class="stat-sub">Live overview of completed and remaining recovery actions across all account categories.</p>
+              </div>
+              <span class="info-pill" id="progress-overview-pill">0% Complete</span>
+            </div>
+
+            <div class="progress-summary-metrics">
+              <div class="progress-metric-box metric-done">
+                <span class="progress-metric-num" id="tracker-completed-num">0</span>
+                <span class="progress-metric-lbl">Completed Actions</span>
+              </div>
+              <div class="progress-metric-box metric-remaining">
+                <span class="progress-metric-num" id="tracker-remaining-num">11</span>
+                <span class="progress-metric-lbl">Remaining Actions</span>
+              </div>
+              <div class="progress-metric-box metric-missing">
+                <span class="progress-metric-num" id="tracker-missing-num">0</span>
+                <span class="progress-metric-lbl">Marked "No"</span>
+              </div>
+              <div class="progress-metric-box metric-pending">
+                <span class="progress-metric-num" id="tracker-pending-followup-num">0</span>
+                <span class="progress-metric-lbl">Pending Follow-Ups</span>
+              </div>
+            </div>
+
+            <div class="progress-bar-label-row">
+              <span>Overall Recovery Completion</span>
+              <strong id="tracker-overall-ratio">0 / 11 completed</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="tracker-overall-bar" style="width: 0%;"></div>
+            </div>
+
+            <div class="category-progress-grid" id="category-progress-grid"></div>
+          </div>
+
           <div class="dashboard-grid">
             <!-- Digital Account Recovery Information -->
             <div class="dashboard-panel">

@@ -16,6 +16,7 @@ import {
   RECOVERY_CHECKLIST_ITEMS,
   RECOVERY_FAQS,
   analyzeMissingRecoveryActions,
+  computeProgressSummary,
   evaluateRecoveryAssessment,
   generateFollowUpChecklist,
   searchAllGuidance,
@@ -544,6 +545,7 @@ function renderDashboard() {
   renderChecklist(user);
   renderAssessment(user);
   renderMissingActionsReport(user);
+  renderProgressDashboard(user);
   renderSavedChecklists(user);
 
   const list = $('saved-guides-list');
@@ -783,6 +785,50 @@ function renderMissingActionsReport(user) {
   });
 
   renderFollowUpChecklist(user);
+  renderProgressDashboard(user);
+}
+
+function renderProgressDashboard(user) {
+  const panel = $('progress-tracking-panel');
+  if (!panel || !user) return;
+
+  const summary = computeProgressSummary({
+    checklistAnswers: user.checklistAnswers || {},
+    assessment: user.assessment || {},
+    completedFollowUps: user.completedFollowUps || [],
+  });
+
+  $('progress-overview-pill').textContent = `${summary.checklistPercent}% Complete`;
+  $('tracker-completed-num').textContent = String(summary.completedChecklist);
+  $('tracker-remaining-num').textContent = String(summary.remainingChecklist);
+  $('tracker-missing-num').textContent = String(summary.needsActionChecklist);
+  $('tracker-pending-followup-num').textContent = String(summary.pendingFollowUpCount);
+  $('tracker-overall-ratio').textContent =
+    `${summary.completedChecklist} completed · ${summary.remainingChecklist} remaining (of ${summary.totalChecklist})`;
+  $('tracker-overall-bar').style.width = `${summary.checklistPercent}%`;
+
+  const grid = $('category-progress-grid');
+  grid.textContent = '';
+
+  summary.categories.forEach((cat) => {
+    const card = createEl('div', 'category-progress-card');
+    const head = createEl('div', 'category-progress-head');
+    head.appendChild(createEl('span', '', cat.label));
+    head.appendChild(createEl('span', '', `${cat.percent}%`));
+
+    const track = createEl('div', 'progress-track');
+    const fill = createEl('div', 'progress-fill');
+    fill.style.width = `${cat.percent}%`;
+    track.appendChild(fill);
+
+    const sub = createEl(
+      'div',
+      'category-progress-sub',
+      `${cat.completed} completed · ${cat.remaining} remaining`
+    );
+    card.append(head, track, sub);
+    grid.appendChild(card);
+  });
 }
 
 function renderFollowUpChecklist(user) {
