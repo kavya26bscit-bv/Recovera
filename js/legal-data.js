@@ -765,4 +765,54 @@ export const RECOVERY_FAQS = [
   },
 ];
 
+/**
+ * Searches across all legal guides, recovery laws, cyber education topics,
+ * digital safety tips, official reporting channels, and FAQs.
+ */
+export function searchAllGuidance(query = '') {
+  const q = String(query || '').trim().toLowerCase();
+  const match = (...fields) =>
+    !q ||
+    fields.some((f) => {
+      if (Array.isArray(f)) return f.some((v) => String(v || '').toLowerCase().includes(q));
+      return String(f || '').toLowerCase().includes(q);
+    });
+
+  const guides = LEGAL_GUIDES.filter((g) =>
+    match(g.category, g.title, g.summary, g.rights, g.steps)
+  );
+  const laws = DIGITAL_RECOVERY_LAWS.filter((l) =>
+    match(l.tag, l.title, l.plainMeaning, l.yourRight, l.actionTip)
+  );
+  const education = CYBER_EDUCATION_TOPICS.filter((e) =>
+    match(e.topic, e.title, e.summary, e.warningSigns, e.bestPractices)
+  );
+  const safetyTips = DIGITAL_SAFETY_TIPS.filter((t) =>
+    match(t.category, t.title, t.tip, t.quickAction)
+  );
+  const reporting = CYBERCRIME_REPORTING_CHANNELS.filter((r) =>
+    match(r.region, r.title, r.contact, r.urlLabel, r.description)
+  );
+  const faqs = RECOVERY_FAQS.filter((f) => match(f.question, f.answer));
+
+  const totalMatches =
+    guides.length +
+    laws.length +
+    education.length +
+    safetyTips.length +
+    reporting.length +
+    faqs.length;
+
+  return {
+    query: q,
+    totalMatches,
+    guides,
+    laws,
+    education,
+    safetyTips,
+    reporting,
+    faqs,
+  };
+}
+
 

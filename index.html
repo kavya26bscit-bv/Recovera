@@ -417,8 +417,13 @@
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
-              <input type="search" id="hub-search" class="form-input search-input" placeholder="Search rights, fraud, tenant, workplace..." aria-label="Search legal guides" />
+              <input type="search" id="hub-search" class="form-input search-input" placeholder="Search laws, fraud, 2FA, reporting, FAQs..." aria-label="Search legal information and recovery guidance" />
             </div>
+          </div>
+
+          <div id="search-results-bar" class="search-results-bar hidden" role="status" aria-live="polite">
+            <span id="search-results-summary"></span>
+            <button type="button" class="text-link" id="clear-search-btn">Clear search</button>
           </div>
 
           <div class="category-chips" id="category-chips" role="group" aria-label="Filter by legal category"></div>

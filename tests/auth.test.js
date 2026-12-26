@@ -16,6 +16,7 @@ import {
   analyzeMissingRecoveryActions,
   evaluateRecoveryAssessment,
   generateFollowUpChecklist,
+  searchAllGuidance,
 } from '../js/legal-data.js';
 import { ChecklistDatabase } from '../db/checklist-store.js';
 
@@ -380,4 +381,23 @@ test('ChecklistDatabase saves, isolates per user, lists, and deletes personal ch
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('searchAllGuidance finds matching entries across all legal and recovery sections', () => {
+  const res = searchAllGuidance('SIM-swap');
+  assert.ok(res.totalMatches >= 2);
+  assert.ok(res.education.length >= 1);
+  assert.ok(res.faqs.length >= 1);
+
+  const empty = searchAllGuidance('zzzznonexistentterm123');
+  assert.equal(empty.totalMatches, 0);
+  assert.deepEqual(empty.guides, []);
+  assert.deepEqual(empty.laws, []);
+
+  const all = searchAllGuidance('');
+  assert.ok(all.guides.length >= 6);
+  assert.ok(all.laws.length >= 4);
+  assert.ok(all.safetyTips.length >= 6);
+  assert.ok(all.reporting.length >= 6);
+  assert.ok(all.faqs.length >= 6);
 });

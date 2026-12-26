@@ -18,6 +18,7 @@ import {
   analyzeMissingRecoveryActions,
   evaluateRecoveryAssessment,
   generateFollowUpChecklist,
+  searchAllGuidance,
 } from './legal-data.js';
 
 const auth = new AuthService({
@@ -301,12 +302,17 @@ function renderCategoryChips() {
   });
 }
 
-function renderRecoveryLaws() {
+function renderRecoveryLaws(items = DIGITAL_RECOVERY_LAWS) {
   const grid = $('laws-grid');
   if (!grid) return;
   grid.textContent = '';
 
-  DIGITAL_RECOVERY_LAWS.forEach((law) => {
+  if (items.length === 0) {
+    grid.appendChild(createEl('p', 'stat-sub', 'No matching recovery laws found.'));
+    return;
+  }
+
+  items.forEach((law) => {
     const card = createEl('article', 'law-card');
     card.appendChild(createEl('span', 'guide-category-tag', law.tag));
     card.appendChild(createEl('h3', '', law.title));
@@ -325,12 +331,17 @@ function renderRecoveryLaws() {
   });
 }
 
-function renderCyberEducation() {
+function renderCyberEducation(items = CYBER_EDUCATION_TOPICS) {
   const grid = $('education-grid');
   if (!grid) return;
   grid.textContent = '';
 
-  CYBER_EDUCATION_TOPICS.forEach((item) => {
+  if (items.length === 0) {
+    grid.appendChild(createEl('p', 'stat-sub', 'No matching educational topics found.'));
+    return;
+  }
+
+  items.forEach((item) => {
     const card = createEl('article', 'education-card');
     card.appendChild(createEl('span', 'guide-category-tag', item.topic));
     card.appendChild(createEl('h3', '', item.title));
@@ -353,12 +364,17 @@ function renderCyberEducation() {
   });
 }
 
-function renderSafetyTips() {
+function renderSafetyTips(items = DIGITAL_SAFETY_TIPS) {
   const grid = $('safety-tips-grid');
   if (!grid) return;
   grid.textContent = '';
 
-  DIGITAL_SAFETY_TIPS.forEach((item) => {
+  if (items.length === 0) {
+    grid.appendChild(createEl('p', 'stat-sub', 'No matching safety tips found.'));
+    return;
+  }
+
+  items.forEach((item) => {
     const card = createEl('article', 'safety-tip-card');
     card.appendChild(createEl('span', 'guide-category-tag', item.category));
     card.appendChild(createEl('h3', '', item.title));
@@ -374,12 +390,17 @@ function renderSafetyTips() {
   });
 }
 
-function renderReportingChannels() {
+function renderReportingChannels(items = CYBERCRIME_REPORTING_CHANNELS) {
   const grid = $('reporting-grid');
   if (!grid) return;
   grid.textContent = '';
 
-  CYBERCRIME_REPORTING_CHANNELS.forEach((channel) => {
+  if (items.length === 0) {
+    grid.appendChild(createEl('p', 'stat-sub', 'No matching reporting channels found.'));
+    return;
+  }
+
+  items.forEach((channel) => {
     const card = createEl('article', 'reporting-card');
 
     const top = createEl('div', 'reporting-card-top');
@@ -402,12 +423,17 @@ function renderReportingChannels() {
   });
 }
 
-function renderFaqs() {
+function renderFaqs(items = RECOVERY_FAQS) {
   const list = $('faq-list');
   if (!list) return;
   list.textContent = '';
 
-  RECOVERY_FAQS.forEach((faq, index) => {
+  if (items.length === 0) {
+    list.appendChild(createEl('p', 'stat-sub', 'No matching FAQs found.'));
+    return;
+  }
+
+  items.forEach((faq, index) => {
     const details = createEl('details', 'faq-item');
     if (index === 0) details.open = true;
     const summary = createEl('summary', 'faq-question', faq.question);
@@ -417,20 +443,20 @@ function renderFaqs() {
   });
 }
 
-function renderGuides() {
+function renderGuides(items = null) {
   const grid = $('guides-grid');
   grid.textContent = '';
 
   const q = state.searchQuery.trim().toLowerCase();
-  const filtered = LEGAL_GUIDES.filter((g) => {
-    const matchesCat = state.selectedCategory === 'All' || g.category === state.selectedCategory;
-    const matchesSearch =
-      !q ||
-      g.title.toLowerCase().includes(q) ||
-      g.summary.toLowerCase().includes(q) ||
-      g.category.toLowerCase().includes(q);
-    return matchesCat && matchesSearch;
-  });
+  const baseList = items || LEGAL_GUIDES.filter((g) =>
+    !q ||
+    g.title.toLowerCase().includes(q) ||
+    g.summary.toLowerCase().includes(q) ||
+    g.category.toLowerCase().includes(q)
+  );
+  const filtered = baseList.filter(
+    (g) => state.selectedCategory === 'All' || g.category === state.selectedCategory
+  );
 
   if (filtered.length === 0) {
     const empty = createEl('p', 'section-subtitle', 'No legal guides match your search. Try another keyword.');
@@ -1074,9 +1100,39 @@ function init() {
   renderReportingChannels();
   renderFaqs();
 
+function applyHubSearch() {
+  const results = searchAllGuidance(state.searchQuery);
+  const bar = $('search-results-bar');
+  const summary = $('search-results-summary');
+
+  if (results.query) {
+    bar.classList.remove('hidden');
+    summary.textContent =
+      results.totalMatches === 0
+        ? `No results found for "${state.searchQuery.trim()}".`
+        : `Found ${results.totalMatches} result(s) for "${state.searchQuery.trim()}" across guides (${results.guides.length}), laws (${results.laws.length}), education (${results.education.length}), safety tips (${results.safetyTips.length}), reporting (${results.reporting.length}), and FAQs (${results.faqs.length}).`;
+  } else {
+    bar.classList.add('hidden');
+    summary.textContent = '';
+  }
+
+  renderGuides(results.guides);
+  renderRecoveryLaws(results.laws);
+  renderCyberEducation(results.education);
+  renderSafetyTips(results.safetyTips);
+  renderReportingChannels(results.reporting);
+  renderFaqs(results.faqs);
+}
+
   $('hub-search').addEventListener('input', (e) => {
     state.searchQuery = e.target.value;
-    renderGuides();
+    applyHubSearch();
+  });
+
+  $('clear-search-btn').addEventListener('click', () => {
+    state.searchQuery = '';
+    $('hub-search').value = '';
+    applyHubSearch();
   });
 
   $('modal-close').addEventListener('click', closeGuideModal);
